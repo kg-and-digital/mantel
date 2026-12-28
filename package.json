@@ -1,0 +1,16 @@
+{
+  "name": "mantel",
+  "private": true,
+  "scripts": {
+    "setup": "./pocketbase/scripts/download.sh && npm --prefix web install",
+    "dev": "concurrently -k -n pb,web -c yellow,cyan \"npm:dev:pb\" \"npm --prefix web run dev\"",
+    "dev:pb": "./pocketbase/scripts/download.sh && cd pocketbase && ./pocketbase serve --dev --http=127.0.0.1:8090",
+    "build": "npm --prefix web run build",
+    "start": "cd pocketbase && ./pocketbase serve --http=127.0.0.1:8090",
+    "test": "npm --prefix web test && npm run test:rules",
+    "test:rules": "./pocketbase/scripts/download.sh && npm --prefix web run test:rules"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}

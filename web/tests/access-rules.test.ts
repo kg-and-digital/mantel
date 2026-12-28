@@ -1,0 +1,201 @@
+// Checks that one user can never see or change another user's house records.
+// Starts a throwaway PocketBase with the repo's migrations and hooks.
+import { spawn, type ChildProcess } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import PocketBase from 'pocketbase'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+const PB_DIR = resolve(import.meta.dirname, '../../pocketbase')
+const PORT = 8091
+const URL = `http://127.0.0.1:${PORT}`
+
+// 1×1 transparent PNG
+const PNG = Uint8Array.from(
+  atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='),
+  (c) => c.charCodeAt(0),
+)
+
+let server: ChildProcess
+let dataDir: string
+
+async function waitForHealth() {
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(`${URL}/api/health`)).ok) return
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  throw new Error('PocketBase did not start')
+}
+
+async function signUp(email: string) {
+  const client = new PocketBase(URL)
+  client.autoCancellation(false)
+  const password = 'test-password-123'
+  await client.collection('users').create({ email, password, passwordConfirm: password })
+  await client.collection('users').authWithPassword(email, password)
+  const house = await client.collection('houses').getFirstListItem('')
+  return { client, house }
+}
+
+let a: Awaited<ReturnType<typeof signUp>>
+let b: Awaited<ReturnType<typeof signUp>>
+let aSpaceId: string
+let aEntryId: string
+let aAttachment: { id: string; file: string }
+
+beforeAll(async () => {
+  dataDir = mkdtempSync(join(tmpdir(), 'mantel-pb-'))
+  server = spawn(
+    join(PB_DIR, 'pocketbase'),
+    [
+      'serve',
+      `--http=127.0.0.1:${PORT}`,
+      `--dir=${dataDir}`,
+      `--migrationsDir=${join(PB_DIR, 'pb_migrations')}`,
+      `--hooksDir=${join(PB_DIR, 'pb_hooks')}`,
+    ],
+    { stdio: 'ignore' },
+  )
+  await waitForHealth()
+
+  a = await signUp('participant_001@example.test')
+  b = await signUp('participant_002@example.test')
+
+  const aSpace = await a.client.collection('spaces').getFirstListItem('name = "Kitchen"')
+  aSpaceId = aSpace.id
+  const entry = await a.client.collection('entries').create({
+    house: a.house.id,
+    space: aSpaceId,
+    title: 'Boiler service',
+    entry_date: '2026-10-14 00:00:00.000Z',
+    category: 'maintenance',
+    cost: 95,
+  })
+  aEntryId = entry.id
+
+  const form = new FormData()
+  form.append('entry', aEntryId)
+  form.append('file_name', 'pixel.png')
+  form.append('file_type', 'image')
+  form.append('file', new Blob([PNG], { type: 'image/png' }), 'pixel.png')
+  const att = await a.client.collection('attachments').create(form)
+  aAttachment = { id: att.id, file: att.file }
+})
+
+afterAll(() => {
+  server?.kill()
+  if (dataDir) rmSync(dataDir, { recursive: true, force: true })
+})
+
+describe('signup seeding', () => {
+  it('creates one house with four rooms and four systems', async () => {
+    const houses = await a.client.collection('houses').getFullList()
+    expect(houses).toHaveLength(1)
+    expect(houses[0].name).toBe('My House')
+
+    const spaces = await a.client.collection('spaces').getFullList()
+    expect(spaces.filter((s) => s.type === 'room').map((s) => s.name).sort()).toEqual(
+      ['Bathroom', 'Bedroom', 'Kitchen', 'Living Room'],
+    )
+    expect(spaces.filter((s) => s.type === 'system').map((s) => s.name).sort()).toEqual(
+      ['Electrical', 'Exterior/Roof', 'Heating', 'Plumbing'],
+    )
+  })
+
+  it('does not let users create extra houses directly', async () => {
+    await expect(a.client.collection('houses').create({ user: a.client.authStore.record!.id, name: 'Second' })).rejects.toThrow()
+  })
+})
+
+describe('isolation between users', () => {
+  it("hides A's records from B's lists", async () => {
+    const bc = b.client
+    expect((await bc.collection('houses').getFullList()).map((h) => h.id)).toEqual([b.house.id])
+    expect(await bc.collection('spaces').getFullList({ filter: `house = "${a.house.id}"` })).toHaveLength(0)
+    expect(await bc.collection('entries').getFullList()).toHaveLength(0)
+    expect(await bc.collection('attachments').getFullList()).toHaveLength(0)
+  })
+
+  it("blocks B from viewing A's records by id", async () => {
+    const bc = b.client
+    await expect(bc.collection('houses').getOne(a.house.id)).rejects.toMatchObject({ status: 404 })
+    await expect(bc.collection('spaces').getOne(aSpaceId)).rejects.toMatchObject({ status: 404 })
+    await expect(bc.collection('entries').getOne(aEntryId)).rejects.toMatchObject({ status: 404 })
+    await expect(bc.collection('attachments').getOne(aAttachment.id)).rejects.toMatchObject({ status: 404 })
+  })
+
+  it("blocks B from changing or deleting A's records", async () => {
+    const bc = b.client
+    await expect(bc.collection('houses').update(a.house.id, { name: 'Taken' })).rejects.toThrow()
+    await expect(bc.collection('spaces').update(aSpaceId, { name: 'Taken' })).rejects.toThrow()
+    await expect(bc.collection('entries').update(aEntryId, { title: 'Taken' })).rejects.toThrow()
+    await expect(bc.collection('spaces').delete(aSpaceId)).rejects.toThrow()
+    await expect(bc.collection('entries').delete(aEntryId)).rejects.toThrow()
+    await expect(bc.collection('attachments').delete(aAttachment.id)).rejects.toThrow()
+
+    const entry = await a.client.collection('entries').getOne(aEntryId)
+    expect(entry.title).toBe('Boiler service')
+  })
+
+  it("blocks B from adding records to A's house", async () => {
+    const bc = b.client
+    await expect(
+      bc.collection('entries').create({ house: a.house.id, title: 'x', entry_date: '2026-01-01', category: 'other' }),
+    ).rejects.toThrow()
+    await expect(bc.collection('spaces').create({ house: a.house.id, name: 'x', type: 'room' })).rejects.toThrow()
+
+    const form = new FormData()
+    form.append('entry', aEntryId)
+    form.append('file_name', 'x.png')
+    form.append('file_type', 'image')
+    form.append('file', new Blob([PNG], { type: 'image/png' }), 'x.png')
+    await expect(bc.collection('attachments').create(form)).rejects.toThrow()
+  })
+
+  it("blocks B from linking an entry to A's space", async () => {
+    await expect(
+      b.client.collection('entries').create({
+        house: b.house.id,
+        space: aSpaceId,
+        title: 'x',
+        entry_date: '2026-01-01',
+        category: 'other',
+      }),
+    ).rejects.toThrow()
+  })
+
+  it('blocks moving records between houses', async () => {
+    await expect(a.client.collection('entries').update(aEntryId, { house: b.house.id })).rejects.toThrow()
+    await expect(a.client.collection('houses').update(a.house.id, { user: b.client.authStore.record!.id })).rejects.toThrow()
+  })
+
+  it("serves A's protected file only with A's file token", async () => {
+    const path = `${URL}/api/files/attachments/${aAttachment.id}/${aAttachment.file}`
+    expect((await fetch(path)).ok).toBe(false)
+
+    const bToken = await b.client.files.getToken()
+    expect((await fetch(`${path}?token=${bToken}`)).ok).toBe(false)
+
+    const aToken = await a.client.files.getToken()
+    expect((await fetch(`${path}?token=${aToken}`)).ok).toBe(true)
+  })
+
+  it('shows nothing to anonymous visitors', async () => {
+    const anon = new PocketBase(URL)
+    expect(await anon.collection('houses').getFullList()).toHaveLength(0)
+    expect(await anon.collection('entries').getFullList()).toHaveLength(0)
+  })
+})
+
+describe('space deletion', () => {
+  it('keeps entries and clears their space link', async () => {
+    await a.client.collection('spaces').delete(aSpaceId)
+    const entry = await a.client.collection('entries').getOne(aEntryId)
+    expect(entry.space).toBe('')
+  })
+})

@@ -1,0 +1,8 @@
+node_modules
+.DS_Store
+*.log
+
+# PocketBase: binary, data and built frontend are not source
+pocketbase/pocketbase
+pocketbase/pb_data
+pocketbase/pb_public
