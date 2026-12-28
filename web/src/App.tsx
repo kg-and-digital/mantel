@@ -1,21 +1,36 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
+import { AppShell } from './components/AppShell'
 import { RequireAuth } from './components/RequireAuth'
+import { ToastProvider } from './components/Toast'
 import { AuthPage } from './pages/AuthPage'
+import { EntryDetailPage } from './pages/EntryDetailPage'
+import { EntryFormPage } from './pages/EntryFormPage'
+import { SpacesPage } from './pages/SpacesPage'
 import { TimelinePage } from './pages/TimelinePage'
 
 const router = createBrowserRouter([
   { path: '/login', element: <AuthPage /> },
   {
-    path: '/',
     element: (
       <RequireAuth>
-        <TimelinePage />
+        <AppShell />
       </RequireAuth>
     ),
+    children: [
+      { path: '/', element: <TimelinePage /> },
+      { path: '/entries/new', element: <EntryFormPage /> },
+      { path: '/entries/:id', element: <EntryDetailPage /> },
+      { path: '/entries/:id/edit', element: <EntryFormPage /> },
+      { path: '/spaces', element: <SpacesPage /> },
+    ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ])
 
 export default function App() {
-  return <RouterProvider router={router} />
+  return (
+    <ToastProvider>
+      <RouterProvider router={router} />
+    </ToastProvider>
+  )
 }

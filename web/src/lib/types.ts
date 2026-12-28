@@ -22,8 +22,9 @@ export interface Entry extends RecordModel {
   entry_date: string
   category: Category
   notes: string
-  cost: number | null
+  cost: number // PocketBase stores "no cost" as 0
   contractor_name: string
+  expand?: { space?: Space }
 }
 
 export interface Attachment extends RecordModel {
