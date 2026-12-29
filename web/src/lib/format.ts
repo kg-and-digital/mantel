@@ -63,3 +63,10 @@ export function parseCost(input: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return NaN
   return Number(cleaned)
 }
+
+/** 2_516_582 → "2.4 MB" */
+export function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}

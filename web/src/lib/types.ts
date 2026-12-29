@@ -24,7 +24,7 @@ export interface Entry extends RecordModel {
   notes: string
   cost: number // PocketBase stores "no cost" as 0
   contractor_name: string
-  expand?: { space?: Space }
+  expand?: { space?: Space; attachments_via_entry?: Attachment[] }
 }
 
 export interface Attachment extends RecordModel {
@@ -32,4 +32,5 @@ export interface Attachment extends RecordModel {
   file: string
   file_name: string
   file_type: 'image' | 'pdf' | 'other'
+  file_size: number
 }

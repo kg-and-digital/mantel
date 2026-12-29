@@ -18,7 +18,7 @@ export function useTimeline() {
     queryFn: ({ pageParam }) =>
       pb.collection('entries').getList<Entry>(pageParam, PAGE_SIZE, {
         sort: '-entry_date,-created',
-        expand: 'space',
+        expand: 'space,attachments_via_entry',
       }),
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
   })
@@ -62,6 +62,7 @@ export function useDeleteEntry() {
     mutationFn: (id: string) => pb.collection('entries').delete(id),
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: ['entries', 'one', id] })
+      queryClient.removeQueries({ queryKey: ['attachments', id] })
       return queryClient.invalidateQueries({ queryKey: ['entries', 'timeline'] })
     },
   })

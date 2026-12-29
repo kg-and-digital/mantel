@@ -1,15 +1,18 @@
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { AttachmentGallery } from '../components/AttachmentGallery'
 import { CategoryBadge } from '../components/CategoryBadge'
 import { NotesText } from '../components/NotesText'
 import { useToast } from '../lib/toast'
+import { useAttachments } from '../lib/attachments'
 import { useDeleteEntry, useEntry } from '../lib/entries'
 import { formatCost, formatStamp } from '../lib/format'
 
 export function EntryDetailPage() {
   const { id } = useParams()
   const entry = useEntry(id)
+  const attachments = useAttachments(id)
   const remove = useDeleteEntry()
   const navigate = useNavigate()
   const toast = useToast()
@@ -79,6 +82,8 @@ export function EntryDetailPage() {
               </div>
             </section>
           )}
+
+          <AttachmentGallery attachments={attachments.data ?? []} />
 
           <div className="mt-10 border-t border-line pt-6">
             {!confirming ? (

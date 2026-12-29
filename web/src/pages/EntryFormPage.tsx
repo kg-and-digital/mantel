@@ -1,6 +1,11 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { UploadZone } from '../components/UploadZone'
+import { deleteAttachment, uploadAttachment, useAttachments } from '../lib/attachments'
+import { checkFile, type PendingFile } from '../lib/files'
+import { shrinkImage } from '../lib/images'
 import { useToast } from '../lib/toast'
 import { CATEGORIES } from '../lib/categories'
 import { useEntry, useSaveEntry, useSpaces } from '../lib/entries'
@@ -36,6 +41,8 @@ function EntryForm({ entry }: { entry?: Entry }) {
   const house = useHouse()
   const spaces = useSpaces()
   const save = useSaveEntry(entry?.id)
+  const queryClient = useQueryClient()
+  const existingFiles = useAttachments(entry?.id)
 
   const [title, setTitle] = useState(entry?.title ?? '')
   const [date, setDate] = useState(entry ? fromPbDate(entry.entry_date) : todayISO())
@@ -45,6 +52,36 @@ function EntryForm({ entry }: { entry?: Entry }) {
   const [cost, setCost] = useState(entry && entry.cost > 0 ? entry.cost.toFixed(2) : '')
   const [contractor, setContractor] = useState(entry?.contractor_name ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [pending, setPending] = useState<PendingFile[]>([])
+  const [rejected, setRejected] = useState<{ name: string; reason: string }[]>([])
+  const [removed, setRemoved] = useState<Set<string>>(new Set())
+  const [fileProgress, setFileProgress] = useState<string | null>(null)
+  const [preparing, setPreparing] = useState(0)
+
+  async function addFiles(files: File[]) {
+    setPreparing((n) => n + 1)
+    const nextRejected: typeof rejected = []
+    const accepted: PendingFile[] = []
+    // One at a time: decoding several full-size photos at once can exhaust phone memory.
+    for (const original of files) {
+      const file = await shrinkImage(original)
+      const reason = checkFile(file)
+      if (reason) nextRejected.push({ name: original.name, reason })
+      else accepted.push({ file, originalSize: original.size })
+    }
+    setRejected(nextRejected)
+    setPending((p) => [...p, ...accepted])
+    setPreparing((n) => n - 1)
+  }
+
+  function toggleRemoved(id: string) {
+    setRemoved((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   const rooms = spaces.data?.filter((s) => s.type === 'room') ?? []
   const systems = spaces.data?.filter((s) => s.type === 'system') ?? []
@@ -60,8 +97,9 @@ function EntryForm({ entry }: { entry?: Entry }) {
     setErrors(next)
     if (Object.keys(next).length > 0 || !category || !house.data) return
 
+    let saved: Entry
     try {
-      const saved = await save.mutateAsync({
+      saved = await save.mutateAsync({
         house: house.data.id,
         space,
         title: title.trim(),
@@ -71,14 +109,45 @@ function EntryForm({ entry }: { entry?: Entry }) {
         cost: parsedCost,
         contractor_name: contractor.trim(),
       })
-      const where = saved.expand?.space?.name
-      const when = formatShortDate(saved.entry_date)
-      toast(entry ? `Changes saved · ${when}` : where ? `Filed to ${where} · ${when}` : `Filed · ${when}`)
-      navigate(`/entries/${saved.id}`, { replace: !!entry })
     } catch {
       setErrors({ form: "We couldn't save this record just now. Your details are still here, so try again in a moment." })
+      return
     }
+
+    // The record is saved; now apply file changes one at a time.
+    let failed = 0
+    for (const id of removed) {
+      try {
+        await deleteAttachment(id)
+      } catch {
+        failed++
+      }
+    }
+    for (const [i, { file }] of pending.entries()) {
+      setFileProgress(`Adding files ${i + 1} of ${pending.length}...`)
+      try {
+        await uploadAttachment(saved.id, file)
+      } catch {
+        failed++
+      }
+    }
+    setFileProgress(null)
+    if (removed.size > 0 || pending.length > 0) {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['attachments', saved.id] }),
+        queryClient.invalidateQueries({ queryKey: ['entries'] }),
+      ])
+    }
+
+    const where = saved.expand?.space?.name
+    const when = formatShortDate(saved.entry_date)
+    const message = entry ? `Changes saved · ${when}` : where ? `Filed to ${where} · ${when}` : `Filed · ${when}`
+    const fileNote = failed === 1 ? ' · 1 file needs another try' : failed > 1 ? ` · ${failed} files need another try` : ''
+    toast(message + fileNote)
+    navigate(`/entries/${saved.id}`, { replace: !!entry })
   }
+
+  const busy = save.isPending || fileProgress !== null || preparing > 0
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-6 md:pt-12">
@@ -231,6 +300,17 @@ function EntryForm({ entry }: { entry?: Entry }) {
               />
             </div>
           </div>
+
+          <UploadZone
+            existing={existingFiles.data ?? []}
+            removed={removed}
+            onToggleRemoved={toggleRemoved}
+            pending={pending}
+            preparing={preparing > 0}
+            onAdd={addFiles}
+            onRemovePending={(index) => setPending((p) => p.filter((_, i) => i !== index))}
+            rejected={rejected}
+          />
         </div>
 
         {errors.form && (
@@ -242,10 +322,10 @@ function EntryForm({ entry }: { entry?: Entry }) {
         <div className="flex gap-3 pt-2">
           <button
             type="submit"
-            disabled={save.isPending || !house.data}
+            disabled={busy || !house.data}
             className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-70"
           >
-            {save.isPending ? 'Filing...' : entry ? 'Save changes' : 'Save record'}
+            {fileProgress ?? (save.isPending ? 'Filing...' : entry ? 'Save changes' : 'Save record')}
           </button>
           <Link
             to={entry ? `/entries/${entry.id}` : '/'}
