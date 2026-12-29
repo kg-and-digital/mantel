@@ -45,3 +45,16 @@ export function demoSpend(today = new Date()) {
 export function demoCount(space: string) {
   return demo.entries.filter((e) => e.space === space).length
 }
+
+/** Tap "Log work", then pick a tile on "What are you logging?". */
+export async function startLog(page: Page, tile: 'Routine maintenance' | 'Repair or fix' | 'Project' | 'Note') {
+  await page.getByRole('link', { name: 'Log work' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'What are you logging?' })).toBeVisible()
+  await page.getByRole('button', { name: new RegExp(`^${tile}`) }).click()
+  await expect(page.getByRole('heading', { level: 1, name: tile })).toBeVisible()
+}
+
+/** The space chips on the Log work form. */
+export function spaceChip(page: Page, name: string) {
+  return page.getByRole('radiogroup', { name: 'Space or system' }).getByRole('radio', { name, exact: true })
+}

@@ -7,7 +7,8 @@ import type { Category } from '../lib/types'
 
 const SEARCH_DELAY_MS = 300
 
-export function FilterBar({ filters, onChange }: { filters: EntryFilters; onChange: (f: EntryFilters) => void }) {
+/** onChange receives only what changed; the page merges it into the latest filters. */
+export function FilterBar({ filters, onChange }: { filters: EntryFilters; onChange: (patch: Partial<EntryFilters>) => void }) {
   const spaces = useSpaces()
   const [text, setText] = useState(filters.q ?? '')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -15,17 +16,17 @@ export function FilterBar({ filters, onChange }: { filters: EntryFilters; onChan
   function onSearch(value: string) {
     setText(value)
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => onChange({ ...filters, q: value }), SEARCH_DELAY_MS)
+    timer.current = setTimeout(() => onChange({ q: value }), SEARCH_DELAY_MS)
   }
 
   function clearSearch() {
     clearTimeout(timer.current)
     setText('')
-    onChange({ ...filters, q: '' })
+    onChange({ q: '' })
   }
 
   function setCategory(category?: Category) {
-    onChange({ ...filters, q: text, category })
+    onChange({ category })
   }
 
   const rooms = spaces.data?.filter((s) => s.type === 'room') ?? []
@@ -86,7 +87,7 @@ export function FilterBar({ filters, onChange }: { filters: EntryFilters; onChan
         })}
         <select
           value={filters.space ?? ''}
-          onChange={(e) => onChange({ ...filters, q: text, space: e.target.value || undefined })}
+          onChange={(e) => onChange({ space: e.target.value || undefined })}
           aria-label="Filter by space"
           className={`${chip} appearance-none pr-3.5 ${filters.space ? 'border-ink bg-surface font-semibold text-ink' : 'border-line bg-surface-muted text-ink-muted'}`}
         >

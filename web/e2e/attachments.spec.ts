@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { makePdf, makePhoto } from './generate-files.ts'
-import { cards, logInAsNewUser } from './helpers.ts'
+import { cards, logInAsNewUser, startLog } from './helpers.ts'
 
 test('uploads a resized photo and a PDF, then views them', async ({ page }) => {
   await logInAsNewUser(page)
-  await page.getByRole('link', { name: 'Log work' }).click()
+  await startLog(page, 'Project')
   await page.getByLabel('Title').fill('Boiler replaced')
-  await page.getByRole('radio', { name: 'Improvement' }).click()
 
   const picker = page.locator('input[type="file"][multiple]')
   await picker.setInputFiles([
@@ -46,9 +45,8 @@ test('uploads a resized photo and a PDF, then views them', async ({ page }) => {
 
 test('removes an attachment when editing', async ({ page }) => {
   await logInAsNewUser(page)
-  await page.getByRole('link', { name: 'Log work' }).click()
+  await startLog(page, 'Routine maintenance')
   await page.getByLabel('Title').fill('Gutter photo')
-  await page.getByRole('radio', { name: 'Maintenance' }).click()
   await page.locator('input[type="file"][multiple]').setInputFiles([
     { name: 'gutter.png', mimeType: 'image/png', buffer: makePhoto(['#A3B5A6', '#355044'], 800, 600) },
   ])
@@ -65,7 +63,7 @@ test('removes an attachment when editing', async ({ page }) => {
 
 test('the camera button only appears on touch devices', async ({ page }, testInfo) => {
   await logInAsNewUser(page)
-  await page.getByRole('link', { name: 'Log work' }).click()
+  await startLog(page, 'Note')
   const camera = page.getByRole('button', { name: 'Add photo' })
   if (testInfo.project.name === 'mobile') await expect(camera).toBeVisible()
   else await expect(camera).toBeHidden()

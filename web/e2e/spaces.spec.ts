@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { demo, demoCount, logIn, logInAsNewUser } from './helpers.ts'
+import { demo, demoCount, logIn, logInAsNewUser, spaceChip } from './helpers.ts'
 
 test('lists rooms and systems with record counts', async ({ page }) => {
   await logIn(page, demo.email, demo.password)
@@ -20,7 +20,8 @@ test('an empty space offers to log work there', async ({ page }) => {
   await page.getByRole('link', { name: /^Loft/ }).click()
   await expect(page.getByText('Nothing filed to Loft yet.')).toBeVisible()
   await page.getByRole('link', { name: 'Log work in Loft' }).click()
-  await expect(page.getByLabel('Space or system').locator('option:checked')).toHaveText('Loft')
+  await page.getByRole('button', { name: /^Note/ }).click() // the space survives the tile step
+  await expect(spaceChip(page, 'Loft')).toHaveAttribute('aria-checked', 'true')
 })
 
 test('a space shows only its own records', async ({ page }) => {

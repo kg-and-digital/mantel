@@ -7,12 +7,14 @@ import { NotesText } from '../components/NotesText'
 import { useToast } from '../lib/toast'
 import { useAttachments } from '../lib/attachments'
 import { useDeleteEntry, useEntry } from '../lib/entries'
-import { formatCost, formatStamp } from '../lib/format'
+import { entryFacts } from '../lib/facts'
+import { formatStamp } from '../lib/format'
 
 export function EntryDetailPage() {
   const { id } = useParams()
   const entry = useEntry(id)
   const attachments = useAttachments(id)
+  const facts = entry.data ? entryFacts(entry.data) : []
   const remove = useDeleteEntry()
   const navigate = useNavigate()
   const toast = useToast()
@@ -52,25 +54,22 @@ export function EntryDetailPage() {
               {formatStamp(entry.data.entry_date)}
             </span>
             <CategoryBadge category={entry.data.category} />
+            {entry.data.routine && (
+              <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-muted">Routine</span>
+            )}
             {entry.data.expand?.space && (
               <span className="text-sm text-ink-muted">{entry.data.expand.space.name}</span>
             )}
           </div>
 
-          {(entry.data.cost > 0 || entry.data.contractor_name) && (
+          {facts.length > 0 && (
             <dl className="mt-6 grid grid-cols-2 gap-4 rounded-xl border border-line bg-surface p-4 md:p-5">
-              {entry.data.cost > 0 && (
-                <div>
-                  <dt className="font-mono text-xs uppercase tracking-wider text-ink-subtle">Cost</dt>
-                  <dd className="mt-1 font-mono tabular-nums">{formatCost(entry.data.cost)}</dd>
+              {facts.map((f) => (
+                <div key={f.label}>
+                  <dt className="font-mono text-xs uppercase tracking-wider text-ink-subtle">{f.label}</dt>
+                  <dd className={`mt-1 ${f.mono ? 'font-mono tabular-nums' : ''}`}>{f.value}</dd>
                 </div>
-              )}
-              {entry.data.contractor_name && (
-                <div>
-                  <dt className="font-mono text-xs uppercase tracking-wider text-ink-subtle">Contractor</dt>
-                  <dd className="mt-1">{entry.data.contractor_name}</dd>
-                </div>
-              )}
+              ))}
             </dl>
           )}
 

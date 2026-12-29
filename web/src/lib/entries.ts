@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { pb } from './pb'
 import { entryFilter, type EntryFilters } from './filters'
 import { costTotals } from './timeline'
-import type { Category, Entry, Space, SpaceType } from './types'
+import type { Category, DoneBy, Entry, EntryDetails, Space, SpaceType } from './types'
 
 const PAGE_SIZE = 50
 
@@ -44,6 +44,9 @@ export interface EntryInput {
   notes: string
   cost: number | null
   contractor_name: string
+  routine: boolean
+  done_by: '' | DoneBy
+  details: EntryDetails | null
 }
 
 export function useSaveEntry(id?: string) {

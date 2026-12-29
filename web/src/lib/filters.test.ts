@@ -12,7 +12,7 @@ describe('entryFilter', () => {
   })
 
   it('combines filters with AND', () => {
-    expect(entryFilter({ category: 'repair', space: 'abc123' })).toBe('category = "repair" && space = "abc123"')
+    expect(entryFilter({ category: 'project', space: 'abc123' })).toBe('category = "project" && space = "abc123"')
   })
 
   it('escapes quotes so a search cannot change the filter', () => {

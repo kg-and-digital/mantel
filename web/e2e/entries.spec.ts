@@ -1,20 +1,18 @@
 import { expect, test } from '@playwright/test'
 import { formatShortDate, todayISO } from '../src/lib/format.ts'
-import { logInAsNewUser } from './helpers.ts'
+import { logInAsNewUser, spaceChip, startLog } from './helpers.ts'
 
 test('log, view, edit and delete a record', async ({ page }) => {
   await logInAsNewUser(page)
-  await page.getByRole('link', { name: 'Log work' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Log work' })).toBeVisible()
+  await startLog(page, 'Repair or fix')
 
-  // Required fields are explained calmly
+  // The only required field left is explained calmly
   await page.getByRole('button', { name: 'Save record' }).click()
   await expect(page.getByText("Give this record a short title so it's easy to find later.")).toBeVisible()
-  await expect(page.getByText("Choose the kind of work so it's easy to filter later.")).toBeVisible()
 
   await page.getByLabel('Title').fill('Kitchen extractor replaced')
-  await page.getByRole('radio', { name: 'Repair' }).click()
-  await page.getByLabel('Space or system').selectOption({ label: 'Kitchen' })
+  await spaceChip(page, 'Kitchen').click()
+  await page.getByRole('radio', { name: 'Someone else' }).click()
   await page.getByLabel('Notes').fill('Old motor burnt out.\n- Two new filters\n- Manual: https://example.com/manual')
   await page.getByLabel('Cost (optional)').fill('£1,250.50')
   await page.getByLabel('Contractor or supplier').fill('Brightwire Electrical')
@@ -49,9 +47,8 @@ test('log, view, edit and delete a record', async ({ page }) => {
 
 test('invalid costs are explained', async ({ page }) => {
   await logInAsNewUser(page)
-  await page.getByRole('link', { name: 'Log work' }).click()
+  await startLog(page, 'Routine maintenance')
   await page.getByLabel('Title').fill('Something')
-  await page.getByRole('radio', { name: 'Other' }).click()
   await page.getByLabel('Cost (optional)').fill('about fifty')
   await page.getByRole('button', { name: 'Save record' }).click()
   await expect(page.getByText('Enter the cost as a number, like 450 or 450.00.')).toBeVisible()

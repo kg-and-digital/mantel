@@ -1,7 +1,13 @@
 import type { RecordModel } from 'pocketbase'
 
-export type Category = 'maintenance' | 'repair' | 'improvement' | 'alteration' | 'other'
+export type Category = 'maintenance' | 'project' | 'note'
 export type SpaceType = 'room' | 'system'
+export type DoneBy = 'me' | 'someone'
+
+/** Tile-specific values stored in entries.details (all optional). */
+export interface EntryDetails {
+  guarantee_until?: string // YYYY-MM-DD
+}
 
 export interface House extends RecordModel {
   user: string
@@ -24,6 +30,9 @@ export interface Entry extends RecordModel {
   notes: string
   cost: number // PocketBase stores "no cost" as 0
   contractor_name: string
+  routine: boolean
+  done_by: '' | DoneBy
+  details: EntryDetails | null
   expand?: { space?: Space; attachments_via_entry?: Attachment[] }
 }
 

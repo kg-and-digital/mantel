@@ -2,7 +2,7 @@
 // Everything here is synthetic: placeholder people, fictional companies and addresses.
 // Dates are relative to the day the seed runs, so "this year" figures stay meaningful.
 
-import type { Category, SpaceType } from '../src/lib/types.ts'
+import type { Category, DoneBy, EntryDetails, SpaceType } from '../src/lib/types.ts'
 
 export interface FixtureFile {
   name: string
@@ -21,6 +21,9 @@ export interface FixtureEntry {
   space?: string // space name; omitted = whole house
   cost?: number
   contractor?: string
+  routine?: boolean
+  doneBy?: DoneBy
+  details?: EntryDetails
   notes?: string
   files?: FixtureFile[]
 }
@@ -39,6 +42,8 @@ export const DEMO_PASSWORD = 'mantel-demo-123'
 const handWritten: FixtureEntry[] = [
   {
     title: 'Annual boiler service',
+    routine: true,
+    doneBy: 'someone',
     monthsAgo: 2,
     day: 14,
     category: 'maintenance',
@@ -60,7 +65,7 @@ const handWritten: FixtureEntry[] = [
     title: 'Kitchen repainted',
     monthsAgo: 3,
     day: 2,
-    category: 'improvement',
+    category: 'project',
     space: 'Kitchen',
     cost: 340,
     contractor: 'Brush & Roller Decorators',
@@ -72,9 +77,10 @@ const handWritten: FixtureEntry[] = [
   },
   {
     title: 'Kitchen tap washer replaced',
+    doneBy: 'me',
     monthsAgo: 5,
     day: 19,
-    category: 'repair',
+    category: 'maintenance',
     space: 'Kitchen',
     notes: 'Dripping cold tap. Replaced the washer myself, no cost.',
   },
@@ -82,7 +88,7 @@ const handWritten: FixtureEntry[] = [
     title: 'Bathroom extractor fan replaced',
     monthsAgo: 6,
     day: 3,
-    category: 'repair',
+    category: 'maintenance',
     space: 'Bathroom',
     cost: 145.5,
     contractor: 'Brightwire Electrical',
@@ -90,6 +96,8 @@ const handWritten: FixtureEntry[] = [
   },
   {
     title: 'Gutters cleared',
+    routine: true,
+    doneBy: 'someone',
     monthsAgo: 8,
     day: 11,
     category: 'maintenance',
@@ -102,7 +110,7 @@ const handWritten: FixtureEntry[] = [
     title: 'Fitted wardrobe in main bedroom',
     monthsAgo: 9,
     day: 22,
-    category: 'alteration',
+    category: 'project',
     space: 'Bedroom',
     cost: 1250,
     contractor: 'Oak & Pine Joinery',
@@ -117,6 +125,7 @@ const handWritten: FixtureEntry[] = [
   },
   {
     title: 'Hallway paint touch-up',
+    doneBy: 'me',
     monthsAgo: 10,
     day: 5,
     category: 'maintenance',
@@ -124,9 +133,11 @@ const handWritten: FixtureEntry[] = [
   },
   {
     title: 'Consumer unit upgraded',
+    doneBy: 'someone',
+    details: { guarantee_until: '2031-11-30' },
     monthsAgo: 13,
     day: 8,
-    category: 'improvement',
+    category: 'project',
     space: 'Electrical',
     cost: 650,
     contractor: 'Brightwire Electrical',
@@ -143,7 +154,7 @@ const handWritten: FixtureEntry[] = [
     title: 'Boiler pressure fault',
     monthsAgo: 12,
     day: 28,
-    category: 'repair',
+    category: 'maintenance',
     space: 'Heating',
     cost: 120,
     contractor: 'Warmhome Heating Ltd',
@@ -151,6 +162,8 @@ const handWritten: FixtureEntry[] = [
   },
   {
     title: 'Annual boiler service',
+    routine: true,
+    doneBy: 'someone',
     monthsAgo: 14,
     day: 10,
     category: 'maintenance',
@@ -160,9 +173,11 @@ const handWritten: FixtureEntry[] = [
   },
   {
     title: 'Fence panels replaced',
+    doneBy: 'someone',
+    details: { guarantee_until: '2030-06-30' },
     monthsAgo: 19,
     day: 15,
-    category: 'repair',
+    category: 'maintenance',
     space: 'Garden',
     cost: 410,
     contractor: 'Greenline Landscapes',
@@ -176,7 +191,7 @@ const handWritten: FixtureEntry[] = [
     title: 'Living room knock-through',
     monthsAgo: 22,
     day: 20,
-    category: 'alteration',
+    category: 'project',
     space: 'Living Room',
     cost: 4800,
     contractor: 'Hartwell Building Services',
@@ -195,7 +210,7 @@ const handWritten: FixtureEntry[] = [
     title: 'Dishwasher installed',
     monthsAgo: 28,
     day: 4,
-    category: 'improvement',
+    category: 'project',
     space: 'Kitchen',
     cost: 520,
     contractor: 'Northfield Appliances',
@@ -211,16 +226,17 @@ const handWritten: FixtureEntry[] = [
     title: 'Roof tile replaced after storm',
     monthsAgo: 34,
     day: 18,
-    category: 'repair',
+    category: 'maintenance',
     space: 'Exterior/Roof',
     cost: 260,
     contractor: 'Ridgeline Roofing',
   },
   {
     title: 'Garden shed built',
+    doneBy: 'me',
     monthsAgo: 30,
     day: 26,
-    category: 'improvement',
+    category: 'project',
     space: 'Garden',
     notes: 'Self-build from a kit over two weekends.',
     files: [{ name: 'garden-shed.png', kind: 'photo', colours: ['#E7D9C4', '#92530E'] }],
@@ -229,7 +245,7 @@ const handWritten: FixtureEntry[] = [
     title: 'Water softener manual filed',
     monthsAgo: 33,
     day: 9,
-    category: 'other',
+    category: 'note',
     space: 'Plumbing',
     notes: 'Salt top-up every 4–6 weeks. Regeneration set to 2am.',
     files: [
@@ -242,6 +258,7 @@ const handWritten: FixtureEntry[] = [
   },
   {
     title: 'Smoke alarms replaced',
+    doneBy: 'me',
     monthsAgo: 27,
     day: 12,
     category: 'maintenance',
@@ -252,7 +269,7 @@ const handWritten: FixtureEntry[] = [
     title: 'Pre-purchase house survey',
     monthsAgo: 35,
     day: 1,
-    category: 'other',
+    category: 'note',
     cost: 600,
     contractor: 'Northgate Surveyors',
     notes: 'Level 2 survey. Noted damp in the loft hatch area and an ageing boiler.',
@@ -267,7 +284,7 @@ const meterReadings: FixtureEntry[] = Array.from({ length: 35 }, (_, i) => ({
   title: 'Water meter reading',
   monthsAgo: i + 1,
   day: 1,
-  category: 'other' as const,
+  category: 'note' as const,
   space: 'Plumbing',
   notes: `Reading: ${(1200 + (35 - i) * 9).toString()} m³`,
 }))
@@ -299,8 +316,8 @@ export const DEMO_USERS: FixtureUser[] = [
         cost: 99,
         contractor: 'Warmhome Heating Ltd',
       },
-      { title: 'Bathroom sealant redone', monthsAgo: 4, day: 16, category: 'repair', space: 'Bathroom', cost: 45 },
-      { title: 'Hall light fitting changed', monthsAgo: 11, day: 3, category: 'improvement', space: 'Electrical' },
+      { title: 'Bathroom sealant redone', monthsAgo: 4, day: 16, category: 'maintenance', space: 'Bathroom', cost: 45 },
+      { title: 'Hall light fitting changed', monthsAgo: 11, day: 3, category: 'project', space: 'Electrical' },
     ],
   },
 ]

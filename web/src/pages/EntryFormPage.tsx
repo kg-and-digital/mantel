@@ -1,21 +1,30 @@
-import { ArrowLeft } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
+import { ArrowLeft, Bandage, CalendarCheck2, NotebookPen, Ruler, type LucideIcon } from 'lucide-react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { SpacePicker } from '../components/SpacePicker'
 import { UploadZone } from '../components/UploadZone'
 import { deleteAttachment, uploadAttachment, useAttachments } from '../lib/attachments'
+import { categoryInfo } from '../lib/categories'
+import { useEntry, useSaveEntry } from '../lib/entries'
 import { checkFile, type PendingFile } from '../lib/files'
-import { shrinkImage } from '../lib/images'
-import { useToast } from '../lib/toast'
-import { CATEGORIES } from '../lib/categories'
-import { useEntry, useSaveEntry, useSpaces } from '../lib/entries'
 import { formatShortDate, fromPbDate, parseCost, toPbDate, todayISO } from '../lib/format'
 import { useHouse } from '../lib/house'
-import type { Category, Entry } from '../lib/types'
+import { shrinkImage } from '../lib/images'
+import { CATEGORY_FIELDS, TILES, tileById, tileForEntry, tileValues, type TileField, type TileId } from '../lib/tiles'
+import { useToast } from '../lib/toast'
+import type { DoneBy, Entry } from '../lib/types'
 
 const inputClass =
   'mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-[0.9375rem] focus:border-accent focus:outline-none'
 const labelClass = 'block text-sm font-medium'
+
+const TILE_ICONS: Record<TileId, LucideIcon> = {
+  routine: CalendarCheck2,
+  repair: Bandage,
+  project: Ruler,
+  note: NotebookPen,
+}
 
 /** /entries/new and /entries/:id/edit */
 export function EntryFormPage() {
@@ -39,19 +48,43 @@ function EntryForm({ entry }: { entry?: Entry }) {
   const navigate = useNavigate()
   const toast = useToast()
   const house = useHouse()
-  const [searchParams] = useSearchParams()
-  const spaces = useSpaces()
+  const [searchParams, setSearchParams] = useSearchParams()
   const save = useSaveEntry(entry?.id)
   const queryClient = useQueryClient()
   const existingFiles = useAttachments(entry?.id)
 
+  // Step 1 (which tile) lives in the URL so Back returns to the picker; the
+  // form's values live in state, so changing tile keeps what was typed.
+  const tile = tileById(searchParams.get('tile')) ?? (entry ? tileForEntry(entry) : undefined)
+  const choosing = !tile || searchParams.get('choose') === '1'
+
+  function pickTile(id: TileId) {
+    setRoutine(tileById(id)!.routine) // a tile presets the routine flag
+    setSearchParams((p) => {
+      const next = new URLSearchParams(p)
+      next.delete('choose')
+      next.set('tile', id)
+      return next
+    })
+  }
+
+  function changeTile() {
+    setSearchParams((p) => {
+      const next = new URLSearchParams(p)
+      next.set('choose', '1')
+      return next
+    })
+  }
+
   const [title, setTitle] = useState(entry?.title ?? '')
   const [date, setDate] = useState(entry ? fromPbDate(entry.entry_date) : todayISO())
-  const [category, setCategory] = useState<Category | ''>(entry?.category ?? '')
   const [space, setSpace] = useState(entry?.space ?? searchParams.get('space') ?? '')
   const [notes, setNotes] = useState(entry?.notes ?? '')
   const [cost, setCost] = useState(entry && entry.cost > 0 ? entry.cost.toFixed(2) : '')
   const [contractor, setContractor] = useState(entry?.contractor_name ?? '')
+  const [routine, setRoutine] = useState(entry?.routine ?? false) // maintenance only; tiles preset it
+  const [doneBy, setDoneBy] = useState<'' | DoneBy>(entry?.done_by ?? '')
+  const [guaranteeUntil, setGuaranteeUntil] = useState(entry?.details?.guarantee_until ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [pending, setPending] = useState<PendingFile[]>([])
   const [rejected, setRejected] = useState<{ name: string; reason: string }[]>([])
@@ -84,19 +117,23 @@ function EntryForm({ entry }: { entry?: Entry }) {
     })
   }
 
-  const rooms = spaces.data?.filter((s) => s.type === 'room') ?? []
-  const systems = spaces.data?.filter((s) => s.type === 'system') ?? []
+  const backTo = entry ? `/entries/${entry.id}` : '/'
 
-  async function onSubmit(e: FormEvent) {
+  if (!tile || choosing) {
+    return <TilePicker current={tile?.id} backTo={backTo} isEdit={!!entry} onPick={pickTile} />
+  }
+
+  const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     const parsedCost = parseCost(cost)
     const next: Record<string, string> = {}
     if (!title.trim()) next.title = "Give this record a short title so it's easy to find later."
-    if (!date) next.date = 'Add the date the work was done.'
-    if (!category) next.category = "Choose the kind of work so it's easy to filter later."
-    if (Number.isNaN(parsedCost)) next.cost = 'Enter the cost as a number, like 450 or 450.00.'
+    if (!date) next.date = 'Add the date this happened.'
+    if (CATEGORY_FIELDS[tile.category].includes('cost') && Number.isNaN(parsedCost)) {
+      next.cost = 'Enter the cost as a number, like 450 or 450.00.'
+    }
     setErrors(next)
-    if (Object.keys(next).length > 0 || !category || !house.data) return
+    if (Object.keys(next).length > 0 || !house.data) return
 
     let saved: Entry
     try {
@@ -105,10 +142,14 @@ function EntryForm({ entry }: { entry?: Entry }) {
         space,
         title: title.trim(),
         entry_date: toPbDate(date),
-        category,
         notes: notes.trim(),
-        cost: parsedCost,
-        contractor_name: contractor.trim(),
+        ...tileValues(tile.category, {
+          routine,
+          doneBy,
+          contractor,
+          cost: parsedCost,
+          guaranteeUntil,
+        }),
       })
     } catch {
       setErrors({ form: "We couldn't save this record just now. Your details are still here, so try again in a moment." })
@@ -145,23 +186,44 @@ function EntryForm({ entry }: { entry?: Entry }) {
     const message = entry ? `Changes saved · ${when}` : where ? `Filed to ${where} · ${when}` : `Filed · ${when}`
     const fileNote = failed === 1 ? ' · 1 file needs another try' : failed > 1 ? ` · ${failed} files need another try` : ''
     toast(message + fileNote)
-    navigate(`/entries/${saved.id}`, { replace: !!entry })
+    navigate(`/entries/${saved.id}`, { replace: true })
   }
 
   const busy = save.isPending || fileProgress !== null || preparing > 0
+  const has = (f: TileField) => CATEGORY_FIELDS[tile.category].includes(f)
+  const Icon = TILE_ICONS[tile.id]
+  const isProject = tile.category === 'project'
+
+  const uploads = (
+    <UploadZone
+      existing={existingFiles.data ?? []}
+      removed={removed}
+      onToggleRemoved={toggleRemoved}
+      pending={pending}
+      preparing={preparing > 0}
+      onAdd={addFiles}
+      onRemovePending={(index) => setPending((p) => p.filter((_, i) => i !== index))}
+      rejected={rejected}
+      hint={isProject ? 'Drawings, approvals and completion certificates' : undefined}
+    />
+  )
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-6 md:pt-12">
-      <Link
-        to={entry ? `/entries/${entry.id}` : '/'}
-        className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"
-      >
+      <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
         {entry ? 'Back to record' : 'Timeline'}
       </Link>
-      <h1 className="mt-4 font-display text-3xl leading-tight tracking-tight">
-        {entry ? 'Edit record' : 'Log work'}
-      </h1>
+      <h1 className="mt-4 font-display text-3xl leading-tight tracking-tight">{entry ? 'Edit record' : tile.label}</h1>
+      <div className="mt-3 flex items-center gap-3">
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${categoryInfo(tile.category).className}`}>
+          <Icon size={15} strokeWidth={1.5} aria-hidden />
+          {categoryInfo(tile.category).label}
+        </span>
+        <button type="button" onClick={changeTile} className="text-sm text-ink-muted underline underline-offset-4 hover:text-ink">
+          Change type
+        </button>
+      </div>
 
       <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6">
         <div>
@@ -172,7 +234,7 @@ function EntryForm({ entry }: { entry?: Entry }) {
             id="title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Boiler annual service"
+            placeholder={tile.placeholder}
             maxLength={200}
             aria-invalid={!!errors.title}
             aria-describedby={errors.title ? 'title-error' : undefined}
@@ -197,57 +259,102 @@ function EntryForm({ entry }: { entry?: Entry }) {
           <FieldError id="date-error" message={errors.date} />
         </div>
 
-        <fieldset>
-          <legend className={labelClass}>Category</legend>
-          <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-describedby={errors.category ? 'category-error' : undefined}>
-            {CATEGORIES.map((c) => {
-              const selected = category === c.value
-              return (
-                <button
-                  key={c.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setCategory(c.value)}
-                  className={`rounded-full border px-3.5 py-1.5 text-sm ${
-                    selected
-                      ? `${c.className} border-transparent font-semibold`
-                      : 'border-line bg-surface-muted text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  {c.label}
-                </button>
-              )
-            })}
-          </div>
-          <FieldError id="category-error" message={errors.category} />
-        </fieldset>
-
         <div className="space-y-6 border-t border-line pt-6">
           <p className="text-sm text-ink-subtle">Optional details</p>
 
-          <div>
-            <label htmlFor="space" className={labelClass}>
-              Space or system
-            </label>
-            <select id="space" value={space} onChange={(e) => setSpace(e.target.value)} className={inputClass}>
-              <option value="">Whole house / not specific</option>
-              <optgroup label="Rooms">
-                {rooms.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Systems">
-                {systems.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </div>
+          <SpacePicker value={space} onChange={setSpace} />
+
+          {isProject && uploads}
+
+          {has('routine') && (
+            <div className="flex items-start gap-3">
+              <input
+                id="routine"
+                type="checkbox"
+                checked={routine}
+                onChange={(e) => setRoutine(e.target.checked)}
+                aria-describedby="routine-help"
+                className="mt-0.5 size-5 accent-sage"
+              />
+              <div>
+                <label htmlFor="routine" className={labelClass}>
+                  Routine upkeep
+                </label>
+                <p id="routine-help" className="mt-0.5 text-sm text-ink-muted">
+                  Regular jobs, like an annual service.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {has('doneBy') && (
+            <Choice
+              legend="Who did it?"
+              value={doneBy}
+              onChange={(v) => setDoneBy(v as '' | DoneBy)}
+              options={[
+                { value: 'me', label: 'I did' },
+                { value: 'someone', label: 'Someone else' },
+              ]}
+            />
+          )}
+
+          {(has('cost') || (has('contractor') && doneBy !== 'me')) && (
+            <div className="grid gap-6 sm:grid-cols-2">
+              {has('cost') && (
+                <div>
+                  <label htmlFor="cost" className={labelClass}>
+                    Cost (optional)
+                  </label>
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 mt-[3px] -translate-y-1/2 font-mono text-sm text-ink-subtle">
+                      £
+                    </span>
+                    <input
+                      id="cost"
+                      inputMode="decimal"
+                      value={cost}
+                      onChange={(e) => setCost(e.target.value)}
+                      placeholder="0.00"
+                      aria-invalid={!!errors.cost}
+                      aria-describedby={errors.cost ? 'cost-error' : undefined}
+                      className={`${inputClass} pl-7 font-mono text-sm tabular-nums`}
+                    />
+                  </div>
+                  <FieldError id="cost-error" message={errors.cost} />
+                </div>
+              )}
+              {has('contractor') && doneBy !== 'me' && (
+                <div>
+                  <label htmlFor="contractor" className={labelClass}>
+                    Contractor or supplier
+                  </label>
+                  <input
+                    id="contractor"
+                    value={contractor}
+                    onChange={(e) => setContractor(e.target.value)}
+                    maxLength={200}
+                    className={inputClass}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {has('guarantee') && (
+            <div>
+              <label htmlFor="guarantee" className={labelClass}>
+                Guarantee until
+              </label>
+              <input
+                id="guarantee"
+                type="date"
+                value={guaranteeUntil}
+                onChange={(e) => setGuaranteeUntil(e.target.value)}
+                className={`${inputClass} font-mono text-sm tabular-nums sm:max-w-60`}
+              />
+            </div>
+          )}
 
           <div>
             <label htmlFor="notes" className={labelClass}>
@@ -266,52 +373,7 @@ function EntryForm({ entry }: { entry?: Entry }) {
             </p>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <label htmlFor="cost" className={labelClass}>
-                Cost (optional)
-              </label>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 mt-[3px] -translate-y-1/2 font-mono text-sm text-ink-subtle">
-                  £
-                </span>
-                <input
-                  id="cost"
-                  inputMode="decimal"
-                  value={cost}
-                  onChange={(e) => setCost(e.target.value)}
-                  placeholder="0.00"
-                  aria-invalid={!!errors.cost}
-                  aria-describedby={errors.cost ? 'cost-error' : undefined}
-                  className={`${inputClass} pl-7 font-mono text-sm tabular-nums`}
-                />
-              </div>
-              <FieldError id="cost-error" message={errors.cost} />
-            </div>
-            <div>
-              <label htmlFor="contractor" className={labelClass}>
-                Contractor or supplier
-              </label>
-              <input
-                id="contractor"
-                value={contractor}
-                onChange={(e) => setContractor(e.target.value)}
-                maxLength={200}
-                className={inputClass}
-              />
-            </div>
-          </div>
-
-          <UploadZone
-            existing={existingFiles.data ?? []}
-            removed={removed}
-            onToggleRemoved={toggleRemoved}
-            pending={pending}
-            preparing={preparing > 0}
-            onAdd={addFiles}
-            onRemovePending={(index) => setPending((p) => p.filter((_, i) => i !== index))}
-            rejected={rejected}
-          />
+          {!isProject && uploads}
         </div>
 
         {errors.form && (
@@ -328,15 +390,89 @@ function EntryForm({ entry }: { entry?: Entry }) {
           >
             {fileProgress ?? (save.isPending ? 'Filing...' : entry ? 'Save changes' : 'Save record')}
           </button>
-          <Link
-            to={entry ? `/entries/${entry.id}` : '/'}
-            className="rounded-lg px-4 py-2.5 text-sm text-ink-muted hover:bg-surface-muted"
-          >
+          <Link to={backTo} className="rounded-lg px-4 py-2.5 text-sm text-ink-muted hover:bg-surface-muted">
             Cancel
           </Link>
         </div>
       </form>
     </main>
+  )
+}
+
+function TilePicker(props: { current?: TileId; backTo: string; isEdit: boolean; onPick: (id: TileId) => void }) {
+  return (
+    <main className="mx-auto max-w-xl px-5 pt-6 md:pt-12">
+      <Link to={props.backTo} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
+        <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
+        {props.isEdit ? 'Back to record' : 'Timeline'}
+      </Link>
+      <h1 className="mt-4 font-display text-3xl leading-tight tracking-tight">What are you logging?</h1>
+
+      <section className="mt-8" aria-labelledby="happened">
+        <h2 id="happened" className="text-lg font-semibold">
+          Something that happened
+        </h2>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+          {TILES.map((t) => {
+            const Icon = TILE_ICONS[t.id]
+            const selected = props.current === t.id
+            return (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => props.onPick(t.id)}
+                  aria-pressed={props.isEdit ? selected : undefined}
+                  className={`flex w-full items-center gap-4 rounded-xl border bg-surface p-4 text-left hover:border-stone-300 ${
+                    selected ? 'border-ink' : 'border-line'
+                  }`}
+                >
+                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${categoryInfo(t.category).className}`}>
+                    <Icon size={22} strokeWidth={1.5} aria-hidden />
+                  </span>
+                  <span>
+                    <span className="block font-semibold">{t.label}</span>
+                    <span className="block text-sm text-ink-muted">{t.hint}</span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    </main>
+  )
+}
+
+function Choice(props: {
+  legend: string
+  value: string
+  onChange: (value: string) => void
+  options: { value: string; label: string }[]
+}): ReactNode {
+  return (
+    <fieldset>
+      <legend className={labelClass}>{props.legend}</legend>
+      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup">
+        {props.options.map((o) => {
+          const selected = props.value === o.value
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              // Tapping the selected option again clears it: every choice is optional.
+              onClick={() => props.onChange(selected ? '' : o.value)}
+              className={`rounded-full border px-3.5 py-1.5 text-sm ${
+                selected ? 'border-ink bg-ink font-semibold text-white' : 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
+              }`}
+            >
+              {o.label}
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }
 

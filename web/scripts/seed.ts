@@ -55,6 +55,9 @@ async function seedUser(user: FixtureUser) {
       notes: e.notes ?? '',
       cost: e.cost ?? 0,
       contractor_name: e.contractor ?? '',
+      routine: e.routine ?? false,
+      done_by: e.doneBy ?? '',
+      details: e.details ?? null,
     })
     for (const f of e.files ?? []) {
       const { blob, size, type } = makeFile(f)

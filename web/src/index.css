@@ -27,14 +27,13 @@
 
   --color-maintenance-bg: #ecf3ef;
   --color-maintenance-fg: #355044;
-  --color-repair-bg: #fef6e7;
-  --color-repair-fg: #92530e;
-  --color-improvement-bg: #eff6fa;
-  --color-improvement-fg: #1e5673;
+  --color-project-bg: #eff6fa;
+  --color-project-fg: #1e5673;
   --color-alteration-bg: #fbf1ec;
   --color-alteration-fg: #9a4324;
-  --color-other-bg: #f5f5f4;
-  --color-other-fg: #57534e;
+  /* alteration-fg doubles as the calm error-text colour */
+  --color-note-bg: #f5f5f4;
+  --color-note-fg: #57534e;
 }
 
 @layer base {

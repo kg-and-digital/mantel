@@ -14,9 +14,11 @@ interface Props {
   onAdd: (files: File[]) => void
   onRemovePending: (index: number) => void
   rejected: { name: string; reason: string }[]
+  /** Extra guidance under the prompt, e.g. for alterations. */
+  hint?: string
 }
 
-export function UploadZone({ existing, removed, onToggleRemoved, pending, preparing, onAdd, onRemovePending, rejected }: Props) {
+export function UploadZone({ existing, removed, onToggleRemoved, pending, preparing, onAdd, onRemovePending, rejected, hint }: Props) {
   const [dragging, setDragging] = useState(false)
   const filesInput = useRef<HTMLInputElement>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
@@ -49,6 +51,7 @@ export function UploadZone({ existing, removed, onToggleRemoved, pending, prepar
         }`}
       >
         <p className="text-[0.9375rem] text-ink-muted">Add photos, receipts, or PDF manuals</p>
+        {hint && <p className="mt-1 text-sm text-ink-muted">{hint}</p>}
         <p className="mt-1 font-mono text-xs uppercase tracking-wider text-ink-subtle">JPG · PNG · WebP · PDF · up to 20 MB</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <button

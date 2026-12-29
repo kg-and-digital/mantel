@@ -145,7 +145,7 @@ describe('isolation between users', () => {
   it("blocks B from adding records to A's house", async () => {
     const bc = b.client
     await expect(
-      bc.collection('entries').create({ house: a.house.id, title: 'x', entry_date: '2026-01-01', category: 'other' }),
+      bc.collection('entries').create({ house: a.house.id, title: 'x', entry_date: '2026-01-01', category: 'note' }),
     ).rejects.toThrow()
     await expect(bc.collection('spaces').create({ house: a.house.id, name: 'x', type: 'room' })).rejects.toThrow()
 
@@ -164,7 +164,7 @@ describe('isolation between users', () => {
         space: aSpaceId,
         title: 'x',
         entry_date: '2026-01-01',
-        category: 'other',
+        category: 'note',
       }),
     ).rejects.toThrow()
   })

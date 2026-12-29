@@ -18,13 +18,24 @@ export function TimelinePage() {
   }
   const filtering = !!(filters.q?.trim() || filters.category || filters.space)
 
-  function setFilters(next: EntryFilters) {
-    const p = new URLSearchParams()
-    if (next.q?.trim()) p.set('q', next.q.trim())
-    if (next.category) p.set('category', next.category)
-    if (next.space) p.set('space', next.space)
-    setParams(p, { replace: true })
+  // Merge into the live URL. React Router's updater argument is this render's
+  // params, so quick successive changes (All, then a space) could otherwise
+  // resurrect an old filter.
+  function updateFilters(patch: Partial<EntryFilters>) {
+    setParams(
+      () => {
+        const next = new URLSearchParams(window.location.search)
+        for (const [key, value] of Object.entries(patch)) {
+          const v = value?.trim()
+          if (v) next.set(key, v)
+          else next.delete(key)
+        }
+        return next
+      },
+      { replace: true },
+    )
   }
+
 
   const empty = !filtering ? (
     <div className="rounded-xl border border-line bg-surface p-5 md:p-8">
@@ -44,7 +55,7 @@ export function TimelinePage() {
   return (
     <main className="mx-auto max-w-2xl px-5 pt-6 md:pt-12">
       <h1 className="font-display text-3xl leading-tight tracking-tight md:text-4xl">{house.data?.name ?? ' '}</h1>
-      <FilterBar filters={filters} onChange={setFilters} />
+      <FilterBar filters={filters} onChange={updateFilters} />
       <SpendSummary filters={filters} />
       <TimelineList filters={filters} empty={empty} />
     </main>

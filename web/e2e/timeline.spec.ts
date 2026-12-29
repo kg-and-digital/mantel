@@ -49,12 +49,13 @@ test("never shows another household's records", async ({ page }) => {
 })
 
 test('filters by category and space, and keeps filters on reload', async ({ page }) => {
-  await page.getByRole('button', { name: 'Alteration', exact: true }).click()
-  await expect(cards(page)).toHaveCount(demo.entries.filter((e) => e.category === 'alteration').length)
-  await expect(page).toHaveURL(/category=alteration/)
+  const projects = demo.entries.filter((e) => e.category === 'project').length
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await expect(cards(page)).toHaveCount(projects)
+  await expect(page).toHaveURL(/category=project/)
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Alteration', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(cards(page)).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Project', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(cards(page)).toHaveCount(projects)
 
   await page.getByRole('button', { name: 'All', exact: true }).click()
   await page.getByLabel('Filter by space').selectOption({ label: 'Garden' })
