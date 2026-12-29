@@ -4,15 +4,28 @@ Ideas and deferred work that came up while building the MVP. Larger planned feat
 
 ## UX ideas (from MVP review)
 
-- **Item-specific Log work form.** The form is generic today (title, date, category, then optional details). Tailor the fields and prompts to the kind of item being logged.
 - **House and rooms setup wizard.** Signup quietly creates "My House" and 8 default spaces. Replace or follow this with guided onboarding to name the house and choose its rooms and systems.
 - **More visual rooms and systems.** The Spaces grid is plain text cards (name and record count). Make it more visual, for example a cover photo per space from its latest attached image, a quiet icon per room or system, or recent-activity hints. Stay within the brand guidelines: calm, user photos as the focal point, no clipart.
 
 ## Infrastructure
 
+- **Host on Railway, behind Cloudflare.** Decided 29-12-2026 (replaces "Fly.io or Railway"). Build with the Phase 5 Dockerfile.
+  - **Railway:** one service, **one replica only** (SQLite), a persistent **volume mounted for `pb_data`**, at least 512 MB memory (thumbnail generation). Secrets as Railway variables (e.g. `PB_ENCRYPTION` for `--encryptionEnv`).
+  - **Cloudflare in front:** the domain's DNS on Cloudflare, a proxied (orange-cloud) CNAME to Railway's custom-domain target, SSL/TLS mode **Full (strict)** to avoid redirect loops. Gives DDoS protection and the firewall; optionally add rate-limiting rules for `/api/collections/users/auth-with-password`.
+  - **Never cache private files:** add a Cloudflare cache rule to **bypass cache for `/api/*`** (and `/_/*`). By default Cloudflare can cache image extensions, which would put token-protected house photos in its edge cache. App files (`/assets/*`) can be cached.
+  - **Real visitor IPs:** in PocketBase, Settings → Application → trusted proxy headers, add `CF-Connecting-IP`, so logs and rate limits see visitors rather than Cloudflare.
 - **Move file storage to Cloudflare R2.** Uploads currently sit on PocketBase's local disk (`pb_data/storage`). R2 was preferred over S3 (no download fees, EU location option). Use one private bucket per environment, not per user: PocketBase uses a single bucket and enforces access itself. Configure through PocketBase's storage settings; no app code changes. Optionally send backups to R2 too.
 - **Smaller app download.** The main JavaScript bundle passed 500 KB before compression (about 130 KB compressed) in step B. Load the photo viewer only when it's opened, and split pages if it keeps growing.
 - **Server-side image optimisation.** Photos are resized in the browser to JPEG (2400px, 85%). If storage ever matters, re-encode stored originals to AVIF on the server and keep JPEG thumbnails. Browser-side WebP/AVIF was ruled out because iPhone Safari can't encode them.
+
+## Accounts
+
+- **Google sign-in.** Needs the deployed https address.
+  - **Google Cloud Console** (personal account): a project; OAuth consent screen (External, "Mantel", scopes `openid`, `email`, `profile`, left in Testing with test users to avoid verification); a *Web application* OAuth client with redirect URIs `http://127.0.0.1:8090/api/oauth2-redirect` and `https://<domain>/api/oauth2-redirect`.
+  - **PocketBase:** Collections → users → OAuth2 → enable Google with the client ID and secret.
+  - **App:** a "Continue with Google" button (Google's own button styling) calling `pb.collection('users').authWithOAuth2({ provider: 'google' })`.
+  - **Check before relying on it:** the signup hook still creates the house and default spaces for Google sign-ups; an existing email/password account with the same address is linked, not duplicated; popups work in the installed iPhone app (else use the redirect flow).
+  - **Privacy:** Google shares name, email and avatar; add a short privacy notice if anyone besides you uses Mantel.
 
 ## Deferred from the MVP
 
