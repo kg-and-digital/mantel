@@ -114,7 +114,7 @@ export function AuthPage() {
           <button
             type="submit"
             disabled={busy}
-            className="mt-6 w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-70"
+            className="mt-6 w-full rounded-lg bg-button px-4 py-2.5 text-sm font-semibold text-white hover:bg-button-hover disabled:opacity-70"
           >
             {busy ? 'Opening your logbook...' : isLogin ? 'Log in' : 'Create account'}
           </button>

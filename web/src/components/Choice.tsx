@@ -1,0 +1,37 @@
+import type { ReactNode } from 'react'
+
+const labelClass = 'block text-sm font-medium'
+
+/** Optional single choice as chips; tapping the selected chip clears it. */
+export function Choice(props: {
+  legend: string
+  value: string
+  onChange: (value: string) => void
+  options: { value: string; label: string }[]
+}): ReactNode {
+  return (
+    <fieldset>
+      <legend className={labelClass}>{props.legend}</legend>
+      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup">
+        {props.options.map((o) => {
+          const selected = props.value === o.value
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              // Tapping the selected option again clears it: every choice is optional.
+              onClick={() => props.onChange(selected ? '' : o.value)}
+              className={`rounded-full border px-3.5 py-1.5 text-sm ${
+                selected ? 'border-ink bg-ink font-semibold text-white' : 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
+              }`}
+            >
+              {o.label}
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}

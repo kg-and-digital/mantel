@@ -43,6 +43,7 @@ Use soft, low-saturation tints with high-contrast text — never solid neon pill
 ### Contrast & Restraint Rules
 * Keep all body copy in **Deep Charcoal (`#1C1917`)** or **Warm Slate (`#57534E`)** — never use Terracotta for paragraphs.
 * Terracotta should occupy **less than 10%** of any screen. If everything is accented, nothing feels anchored.
+* **Buttons with white text use Kiln Terracotta (`#A84E2E`)**, hover `#8F4125`. White on `#C25E3A` is only 4.2:1, below the 4.5:1 WCAG AA minimum for text. Terracotta `#C25E3A` stays for graphics, which need 3:1: the icon-only `+` button, focus rings, the active nav marker and timeline dots.
 
 ---
 

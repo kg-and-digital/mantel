@@ -2,13 +2,18 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { SpaceForm } from '../components/SpaceForm'
+import { countLabel } from '../lib/counts'
 import { useSpaceCounts, useSpaces } from '../lib/entries'
+import { useItemCounts } from '../lib/items'
 import { useToast } from '../lib/toast'
 import type { Space } from '../lib/types'
 
 export function SpacesPage() {
   const spaces = useSpaces()
   const counts = useSpaceCounts()
+  const thingCounts = useItemCounts()
+  const label = (id: string) =>
+    counts.data && thingCounts.data ? countLabel(counts.data.get(id) ?? 0, thingCounts.data.get(id) ?? 0) : '\u00a0'
   const toast = useToast()
   const [adding, setAdding] = useState(false)
 
@@ -52,15 +57,27 @@ export function SpacesPage() {
 
       {spaces.isSuccess && (
         <>
-          <SpaceSection title="Rooms" spaces={rooms} counts={counts.data} />
-          <SpaceSection title="Systems" spaces={systems} counts={counts.data} />
+          <section className="mt-10">
+            <Link
+              to="/spaces/whole-house"
+              className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 hover:border-stone-300 md:p-5"
+            >
+              <span>
+                <h2 className="font-semibold">Whole house</h2>
+                <span className="mt-1 block text-sm text-ink-muted">Anything that isn’t tied to one room or system</span>
+              </span>
+              <span className="shrink-0 font-mono text-xs uppercase tracking-wider tabular-nums text-ink-subtle">{label('')}</span>
+            </Link>
+          </section>
+          <SpaceSection title="Rooms" spaces={rooms} label={label} />
+          <SpaceSection title="Systems" spaces={systems} label={label} />
         </>
       )}
     </main>
   )
 }
 
-function SpaceSection({ title, spaces, counts }: { title: string; spaces: Space[]; counts?: Map<string, number> }) {
+function SpaceSection({ title, spaces, label }: { title: string; spaces: Space[]; label: (id: string) => string }) {
   return (
     <section className="mt-10">
       <h2 className="text-lg font-semibold">{title}</h2>
@@ -69,7 +86,6 @@ function SpaceSection({ title, spaces, counts }: { title: string; spaces: Space[
       ) : (
         <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
           {spaces.map((s) => {
-            const n = counts?.get(s.id) ?? 0
             return (
               <li key={s.id}>
                 <Link
@@ -78,7 +94,7 @@ function SpaceSection({ title, spaces, counts }: { title: string; spaces: Space[
                 >
                   <h3 className="font-semibold">{s.name}</h3>
                   <p className="mt-2 font-mono text-xs uppercase tracking-wider tabular-nums text-ink-subtle">
-                    {counts ? (n === 0 ? 'No records yet' : `${n} ${n === 1 ? 'record' : 'records'}`) : ' '}
+                    {label(s.id)}
                   </p>
                 </Link>
               </li>

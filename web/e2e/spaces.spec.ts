@@ -9,7 +9,7 @@ test('lists rooms and systems with record counts', async ({ page }) => {
   const rooms = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Rooms' }) })
   const systems = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Systems' }) })
   await expect(rooms.getByRole('link', { name: /Garden/ })).toContainText(`${demoCount('Garden')} records`)
-  await expect(rooms.getByRole('link', { name: /Loft/ })).toContainText('No records yet')
+  await expect(rooms.getByRole('link', { name: /Loft/ })).toContainText('Nothing yet')
   await expect(systems.getByRole('link', { name: /Heating/ })).toContainText(`${demoCount('Heating')} records`)
 })
 
@@ -18,6 +18,8 @@ test('an empty space offers to log work there', async ({ page }) => {
   await page.getByRole('link', { name: 'Spaces' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Spaces' })).toBeVisible()
   await page.getByRole('link', { name: /^Loft/ }).click()
+  await expect(page.getByText('Nothing recorded in Loft yet.')).toBeVisible()
+  await page.getByRole('tab', { name: 'History' }).click()
   await expect(page.getByText('Nothing filed to Loft yet.')).toBeVisible()
   await page.getByRole('link', { name: 'Log work in Loft' }).click()
   await page.getByRole('button', { name: /^Note/ }).click() // the space survives the tile step
@@ -29,6 +31,7 @@ test('a space shows only its own records', async ({ page }) => {
   await page.getByRole('link', { name: 'Spaces' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Spaces' })).toBeVisible()
   await page.getByRole('link', { name: /^Garden/ }).click()
+  await page.getByRole('tab', { name: 'History' }).click()
   await expect(page.locator('main ol > li')).toHaveCount(demoCount('Garden'))
   await expect(page.getByRole('link', { name: /Fence panels replaced/ })).toBeVisible()
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { entryFilter } from './filters'
+import { WHOLE_HOUSE, entryFilter } from './filters'
 
 describe('entryFilter', () => {
   it('is empty with no filters', () => {
@@ -13,6 +13,10 @@ describe('entryFilter', () => {
 
   it('combines filters with AND', () => {
     expect(entryFilter({ category: 'project', space: 'abc123' })).toBe('category = "project" && space = "abc123"')
+  })
+
+  it('filters to records with no space for the whole house', () => {
+    expect(entryFilter({ space: WHOLE_HOUSE })).toBe('space = ""')
   })
 
   it('escapes quotes so a search cannot change the filter', () => {

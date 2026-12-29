@@ -29,9 +29,24 @@ export function useAttachments(entryId: string | undefined) {
   })
 }
 
-export function uploadAttachment(entryId: string, file: File) {
+/** Attachments of a thing (item). */
+export function useItemAttachments(itemId: string | undefined) {
+  return useQuery({
+    queryKey: ['attachments', 'item', itemId],
+    enabled: !!itemId,
+    queryFn: () =>
+      pb.collection('attachments').getFullList<Attachment>({
+        filter: pb.filter('item = {:itemId}', { itemId }),
+        sort: 'created',
+      }),
+  })
+}
+
+/** Upload a file for a record (entry) or a thing (item). */
+export function uploadAttachment(owner: { entry: string } | { item: string }, file: File) {
   const form = new FormData()
-  form.append('entry', entryId)
+  if ('entry' in owner) form.append('entry', owner.entry)
+  else form.append('item', owner.item)
   form.append('file', file)
   form.append('file_name', file.name)
   form.append('file_type', fileKind(file.type))

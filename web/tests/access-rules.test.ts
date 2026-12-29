@@ -219,3 +219,77 @@ describe('space lifecycle: add and rename only', () => {
     expect((await a.client.collection('spaces').getOne(aSpaceId)).type).toBe('room')
   })
 })
+
+describe('things (items)', () => {
+  let aItemId: string
+  let aItemFile: { id: string; file: string }
+
+  function pdfForm(field: 'entry' | 'item', id: string) {
+    const form = new FormData()
+    form.append(field, id)
+    form.append('file_name', 'manual.pdf')
+    form.append('file_type', 'pdf')
+    form.append('file', new Blob([new TextEncoder().encode('%PDF-1.4\n%%EOF\n')], { type: 'application/pdf' }), 'manual.pdf')
+    return form
+  }
+
+  beforeAll(async () => {
+    const space = await a.client.collection('spaces').getFirstListItem('name = "Heating"')
+    const item = await a.client.collection('items').create({
+      house: a.house.id,
+      space: space.id,
+      kind: 'appliance',
+      name: 'Combi boiler',
+      details: { make: 'Example Heat', warranty_until: '2031-03-03' },
+    })
+    aItemId = item.id
+    const att = await a.client.collection('attachments').create(pdfForm('item', aItemId))
+    aItemFile = { id: att.id, file: att.file }
+  })
+
+  it('lets owners create, update and delete things', async () => {
+    const finish = await a.client.collection('items').create({ house: a.house.id, kind: 'finish', name: 'Hall paint' })
+    expect((await a.client.collection('items').update(finish.id, { name: 'Hall walls' })).name).toBe('Hall walls')
+    await a.client.collection('items').delete(finish.id)
+  })
+
+  it("hides A's things and their files from B", async () => {
+    expect(await b.client.collection('items').getFullList()).toHaveLength(0)
+    await expect(b.client.collection('items').getOne(aItemId)).rejects.toMatchObject({ status: 404 })
+    await expect(b.client.collection('attachments').getOne(aItemFile.id)).rejects.toMatchObject({ status: 404 })
+    const path = `${URL}/api/files/attachments/${aItemFile.id}/${aItemFile.file}`
+    expect((await fetch(`${path}?token=${await b.client.files.getToken()}`)).ok).toBe(false)
+    expect((await fetch(`${path}?token=${await a.client.files.getToken()}`)).ok).toBe(true)
+  })
+
+  it("blocks B from changing, deleting or adding to A's things", async () => {
+    await expect(b.client.collection('items').update(aItemId, { name: 'Taken' })).rejects.toThrow()
+    await expect(b.client.collection('items').delete(aItemId)).rejects.toThrow()
+    await expect(b.client.collection('items').create({ house: a.house.id, kind: 'document', name: 'x' })).rejects.toThrow()
+    await expect(b.client.collection('attachments').create(pdfForm('item', aItemId))).rejects.toThrow()
+  })
+
+  it("blocks putting a thing in another household's space, or moving it between houses", async () => {
+    const aSpace = await a.client.collection('spaces').getFirstListItem('name = "Kitchen"')
+    await expect(
+      b.client.collection('items').create({ house: b.house.id, space: aSpace.id, kind: 'appliance', name: 'x' }),
+    ).rejects.toThrow()
+    await expect(a.client.collection('items').update(aItemId, { house: b.house.id })).rejects.toThrow()
+  })
+
+  it('needs exactly one owner for an attachment: a record or a thing', async () => {
+    const both = pdfForm('item', aItemId)
+    both.append('entry', aEntryId)
+    await expect(a.client.collection('attachments').create(both)).rejects.toThrow()
+    const neither = pdfForm('item', aItemId)
+    neither.delete('item')
+    await expect(a.client.collection('attachments').create(neither)).rejects.toThrow()
+  })
+
+  it('removes its files when a thing is deleted', async () => {
+    const temp = await a.client.collection('items').create({ house: a.house.id, kind: 'document', name: 'Old manual' })
+    const att = await a.client.collection('attachments').create(pdfForm('item', temp.id))
+    await a.client.collection('items').delete(temp.id)
+    await expect(a.client.collection('attachments').getOne(att.id)).rejects.toMatchObject({ status: 404 })
+  })
+})

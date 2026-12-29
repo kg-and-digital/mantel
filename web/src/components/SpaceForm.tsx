@@ -71,7 +71,7 @@ export function SpaceForm({ space, onDone }: { space?: Space; onDone: (saved?: S
         <button
           type="submit"
           disabled={save.isPending}
-          className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-70"
+          className="rounded-lg bg-button px-4 py-2.5 text-sm font-semibold text-white hover:bg-button-hover disabled:opacity-70"
         >
           {save.isPending ? 'Saving...' : space ? 'Save changes' : 'Add space'}
         </button>

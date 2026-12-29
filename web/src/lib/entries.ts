@@ -89,12 +89,12 @@ export function useSpend(filters: EntryFilters = {}) {
   })
 }
 
-/** Number of entries per space id. */
+/** Number of entries per space id ('' = whole house). */
 export function useSpaceCounts() {
   return useQuery({
     queryKey: ['entries', 'spaceCounts'],
     queryFn: async () => {
-      const rows = await pb.collection('entries').getFullList<Pick<Entry, 'space'>>({ fields: 'space', filter: 'space != ""' })
+      const rows = await pb.collection('entries').getFullList<Pick<Entry, 'space'>>({ fields: 'space' })
       const counts = new Map<string, number>()
       for (const { space } of rows) counts.set(space, (counts.get(space) ?? 0) + 1)
       return counts

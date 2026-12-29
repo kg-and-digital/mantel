@@ -24,6 +24,9 @@
   --color-accent: #c25e3a;
   --color-accent-hover: #a84e2e;
   --color-sage: #4a6b5d;
+  /* Buttons with white text: Kiln Terracotta passes WCAG AA (5.5:1); #c25e3a is only 4.2:1 */
+  --color-button: #a84e2e;
+  --color-button-hover: #8f4125;
 
   --color-maintenance-bg: #ecf3ef;
   --color-maintenance-fg: #355044;

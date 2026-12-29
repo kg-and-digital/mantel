@@ -1,6 +1,9 @@
 import { pb } from './pb'
 import type { Category } from './types'
 
+/** Space filter value for records with no space ("Whole house"). */
+export const WHOLE_HOUSE = 'whole-house'
+
 export interface EntryFilters {
   q?: string
   category?: Category
@@ -20,7 +23,9 @@ export function entryFilter({ q, category, space }: EntryFilters) {
     parts.push('category = {:category}')
     params.category = category
   }
-  if (space) {
+  if (space === WHOLE_HOUSE) {
+    parts.push('space = ""')
+  } else if (space) {
     parts.push('space = {:space}')
     params.space = space
   }

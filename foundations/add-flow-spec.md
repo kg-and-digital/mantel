@@ -56,7 +56,7 @@ Every form: title, space, notes, photos/files. Events also: date.
   `item` (optional relation to a thing) arrives in step C.
 - **`items` (things):** `house`, `space`, `kind` (appliance / finish / document), `name`, `details` (JSON),
   timestamps. Same owner-scoped access rules as entries.
-- **`attachments`:** may belong to an entry **or** an item.
+- **`attachments`:** belong to exactly one entry **or** one item (built in step B).
 - **Per-kind field definitions live in app config**, so a new kind or field needs no database migration.
 - Search covers titles, notes, contractor and the searchable `details` fields (e.g. model, serial,
   colour code, reference). Verify PocketBase JSON filtering before relying on it.
@@ -65,8 +65,10 @@ Every form: title, space, notes, photos/files. Events also: date.
 
 1. **A · Event tiles (built).** Tile picker with the four event tiles; fields per category; `routine`,
    `done_by` and `details` fields; migration to the three categories.
-2. **B · Things.** `items` collection; Appliance, Finish and Document forms; a space's *What's here* /
-   *History* tabs; a thing's page with facts, documents and history.
+2. **B · Things (built).** `items` collection; Appliance, Finish and Document forms (fields defined in
+   `web/src/lib/things.ts`; a document needs its file); a space's *What's here* / *History* tabs; a thing's
+   page with facts, notes and files. Things with no space live under **Whole house** (`/spaces/whole-house`),
+   which also shows records with no space. A thing's own history arrives with step C.
 3. **C · Connections.** Maintenance and Repair link to a thing; routine records fold on the timeline;
    search results grouped as things → records → documents; "Add the new appliance?" after an Improvement.
 

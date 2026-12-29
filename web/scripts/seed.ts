@@ -71,7 +71,30 @@ async function seedUser(user: FixtureUser) {
       files++
     }
   }
-  return { entries: user.entries.length, files }
+  for (const it of user.items) {
+    const spaceId = it.space ? spaces.get(it.space) : ''
+    if (spaceId === undefined) throw new Error(`Unknown space "${it.space}" in fixture "${it.name}"`)
+    const record = await pb.collection('items').create({
+      house: house.id,
+      space: spaceId,
+      kind: it.kind,
+      name: it.name,
+      details: it.details ?? null,
+      notes: it.notes ?? '',
+    })
+    for (const f of it.files ?? []) {
+      const { blob, size, type } = makeFile(f)
+      const form = new FormData()
+      form.append('item', record.id)
+      form.append('file', blob, f.name)
+      form.append('file_name', f.name)
+      form.append('file_type', type)
+      form.append('file_size', String(size))
+      await pb.collection('attachments').create(form)
+      files++
+    }
+  }
+  return { entries: user.entries.length, things: user.items.length, files }
 }
 
 try {
@@ -82,7 +105,7 @@ try {
 }
 
 for (const user of DEMO_USERS) {
-  const { entries, files } = await seedUser(user)
-  console.log(`${user.email}  ${user.house.name}: ${entries} records, ${files} files`)
+  const { entries, things, files } = await seedUser(user)
+  console.log(`${user.email}  ${user.house.name}: ${entries} records, ${things} things, ${files} files`)
 }
 console.log(`\nLog in with either account; password: ${DEMO_USERS[0].password}`)

@@ -11,6 +11,7 @@ Ideas and deferred work that came up while building the MVP. Larger planned feat
 ## Infrastructure
 
 - **Move file storage to Cloudflare R2.** Uploads currently sit on PocketBase's local disk (`pb_data/storage`). R2 was preferred over S3 (no download fees, EU location option). Use one private bucket per environment, not per user: PocketBase uses a single bucket and enforces access itself. Configure through PocketBase's storage settings; no app code changes. Optionally send backups to R2 too.
+- **Smaller app download.** The main JavaScript bundle passed 500 KB before compression (about 130 KB compressed) in step B. Load the photo viewer only when it's opened, and split pages if it keeps growing.
 - **Server-side image optimisation.** Photos are resized in the browser to JPEG (2400px, 85%). If storage ever matters, re-encode stored originals to AVIF on the server and keep JPEG thumbnails. Browser-side WebP/AVIF was ruled out because iPhone Safari can't encode them.
 
 ## Deferred from the MVP

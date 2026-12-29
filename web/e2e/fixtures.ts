@@ -2,7 +2,7 @@
 // Everything here is synthetic: placeholder people, fictional companies and addresses.
 // Dates are relative to the day the seed runs, so "this year" figures stay meaningful.
 
-import type { Category, DoneBy, EntryDetails, SpaceType } from '../src/lib/types.ts'
+import type { Category, DoneBy, EntryDetails, ItemKind, SpaceType } from '../src/lib/types.ts'
 
 export interface FixtureFile {
   name: string
@@ -28,16 +28,27 @@ export interface FixtureEntry {
   files?: FixtureFile[]
 }
 
+/** A thing the house has (items collection). */
+export interface FixtureItem {
+  name: string
+  kind: ItemKind
+  space?: string // space name; omitted = whole house
+  details?: Record<string, string | number>
+  notes?: string
+  files?: FixtureFile[]
+}
+
 export interface FixtureUser {
   email: string
   password: string
   house: { name: string; address: string }
   extraSpaces: { name: string; type: SpaceType }[]
   entries: FixtureEntry[]
+  items: FixtureItem[]
 }
 
 /** Local-only password for the demo accounts. */
-export const DEMO_PASSWORD = 'mantel-demo-123'
+export const DEMO_PASSWORD = 'test1234'
 
 const handWritten: FixtureEntry[] = [
   {
@@ -289,9 +300,87 @@ const meterReadings: FixtureEntry[] = Array.from({ length: 35 }, (_, i) => ({
   notes: `Reading: ${(1200 + (35 - i) * 9).toString()} m³`,
 }))
 
+const demoItems: FixtureItem[] = [
+  {
+    name: 'Combi boiler',
+    kind: 'appliance',
+    space: 'Heating',
+    details: {
+      make: 'Example Heat',
+      model: 'EH-30C',
+      serial: 'DEMO-0001-BOILER',
+      acquired_on: '2024-03-03',
+      bought_from: 'Warmhome Heating Ltd',
+      price: 2400,
+      warranty_until: '2031-03-03',
+    },
+    notes: 'Pressure should sit between 1 and 1.5 bar when cold.',
+    files: [{ name: 'boiler-manual.pdf', kind: 'pdf', lines: ['Example Heat EH-30C', 'Installation and user manual'] }],
+  },
+  {
+    name: 'Smart thermostat',
+    kind: 'appliance',
+    space: 'Heating',
+    details: { make: 'Example Controls', model: 'T-2', acquired_on: '2024-03-03', warranty_until: '2027-03-03' },
+  },
+  {
+    name: 'Gas safety record',
+    kind: 'document',
+    space: 'Heating',
+    details: {
+      doc_kind: 'certificate',
+      issued_by: 'Warmhome Heating Ltd',
+      reference: 'GS-DEMO-0001',
+      issued_on: '2026-10-14',
+      expires_on: '2027-10-14',
+    },
+    files: [{ name: 'gas-safety-record.pdf', kind: 'pdf', lines: ['Gas safety record', 'Reference GS-DEMO-0001'] }],
+  },
+  {
+    name: 'Dishwasher',
+    kind: 'appliance',
+    space: 'Kitchen',
+    details: { make: 'Northfield', model: 'DW-100', bought_from: 'Northfield Appliances', price: 520 },
+  },
+  {
+    name: 'Kitchen walls',
+    kind: 'finish',
+    space: 'Kitchen',
+    details: {
+      material: 'paint',
+      brand: 'Demo Paints',
+      colour: 'Setting Plaster',
+      code: 'No. 231',
+      finish_type: 'eggshell',
+      where_used: 'Walls',
+    },
+    notes: 'Half a tin left in the garage.',
+    files: [{ name: 'paint-tin.png', kind: 'photo', colours: ['#E8C4B0', '#C25E3A'] }],
+  },
+  {
+    name: 'Wall tiles',
+    kind: 'finish',
+    space: 'Bathroom',
+    details: {
+      material: 'tile',
+      brand: 'Demo Tiles',
+      colour: 'Chalk white metro',
+      code: 'Batch 2291',
+      size: '7.5 × 15 cm',
+      where_used: 'Shower and splashback',
+    },
+  },
+  {
+    name: 'House survey',
+    kind: 'document',
+    details: { doc_kind: 'survey', issued_by: 'Northgate Surveyors', issued_on: '2024-01-15' },
+    files: [{ name: 'house-survey.pdf', kind: 'pdf', lines: ['Northgate Surveyors', 'Level 2 home survey'] }],
+  },
+]
+
 export const DEMO_USERS: FixtureUser[] = [
   {
-    email: 'participant_001@example.test',
+    email: 'keith@mantel.com',
     password: DEMO_PASSWORD,
     house: { name: 'Willow Cottage', address: '1 Example Lane, Testville' },
     extraSpaces: [
@@ -299,10 +388,11 @@ export const DEMO_USERS: FixtureUser[] = [
       { name: 'Loft', type: 'room' }, // intentionally left empty
     ],
     entries: [...handWritten, ...meterReadings],
+    items: demoItems,
   },
   {
     // Second household: its records must never appear for participant_001.
-    email: 'participant_002@example.test',
+    email: 'sarah@mantel.com',
     password: DEMO_PASSWORD,
     house: { name: 'Flat 2B', address: '2 Example Court, Testville' },
     extraSpaces: [],
@@ -319,6 +409,7 @@ export const DEMO_USERS: FixtureUser[] = [
       { title: 'Bathroom sealant redone', monthsAgo: 4, day: 16, category: 'maintenance', space: 'Bathroom', cost: 45 },
       { title: 'Hall light fitting changed', monthsAgo: 11, day: 3, category: 'project', space: 'Electrical' },
     ],
+    items: [{ name: 'Isolation marker: neighbour fridge', kind: 'appliance', space: 'Kitchen' }],
   },
 ]
 

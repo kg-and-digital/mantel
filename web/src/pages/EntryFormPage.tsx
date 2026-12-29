@@ -1,17 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bandage, CalendarCheck2, NotebookPen, Ruler, type LucideIcon } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Choice } from '../components/Choice'
 import { SpacePicker } from '../components/SpacePicker'
+import { TilePicker } from '../components/TilePicker'
 import { UploadZone } from '../components/UploadZone'
-import { deleteAttachment, uploadAttachment, useAttachments } from '../lib/attachments'
+import { failedFilesNote, useFileChanges } from '../hooks/useFileChanges'
+import { useAttachments } from '../lib/attachments'
 import { categoryInfo } from '../lib/categories'
 import { useEntry, useSaveEntry } from '../lib/entries'
-import { checkFile, type PendingFile } from '../lib/files'
 import { formatShortDate, fromPbDate, parseCost, toPbDate, todayISO } from '../lib/format'
 import { useHouse } from '../lib/house'
-import { shrinkImage } from '../lib/images'
-import { CATEGORY_FIELDS, TILES, tileById, tileForEntry, tileValues, type TileField, type TileId } from '../lib/tiles'
+import { TILE_ICONS } from '../lib/icons'
+import { CATEGORY_FIELDS, tileById, tileForEntry, tileValues, type TileField, type TileId } from '../lib/tiles'
 import { useToast } from '../lib/toast'
 import type { DoneBy, Entry } from '../lib/types'
 
@@ -19,12 +21,6 @@ const inputClass =
   'mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-[0.9375rem] focus:border-accent focus:outline-none'
 const labelClass = 'block text-sm font-medium'
 
-const TILE_ICONS: Record<TileId, LucideIcon> = {
-  routine: CalendarCheck2,
-  repair: Bandage,
-  project: Ruler,
-  note: NotebookPen,
-}
 
 /** /entries/new and /entries/:id/edit */
 export function EntryFormPage() {
@@ -86,41 +82,26 @@ function EntryForm({ entry }: { entry?: Entry }) {
   const [doneBy, setDoneBy] = useState<'' | DoneBy>(entry?.done_by ?? '')
   const [guaranteeUntil, setGuaranteeUntil] = useState(entry?.details?.guarantee_until ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [pending, setPending] = useState<PendingFile[]>([])
-  const [rejected, setRejected] = useState<{ name: string; reason: string }[]>([])
-  const [removed, setRemoved] = useState<Set<string>>(new Set())
-  const [fileProgress, setFileProgress] = useState<string | null>(null)
-  const [preparing, setPreparing] = useState(0)
+  const files = useFileChanges()
 
-  async function addFiles(files: File[]) {
-    setPreparing((n) => n + 1)
-    const nextRejected: typeof rejected = []
-    const accepted: PendingFile[] = []
-    // One at a time: decoding several full-size photos at once can exhaust phone memory.
-    for (const original of files) {
-      const file = await shrinkImage(original)
-      const reason = checkFile(file)
-      if (reason) nextRejected.push({ name: original.name, reason })
-      else accepted.push({ file, originalSize: original.size })
-    }
-    setRejected(nextRejected)
-    setPending((p) => [...p, ...accepted])
-    setPreparing((n) => n - 1)
-  }
-
-  function toggleRemoved(id: string) {
-    setRemoved((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
 
   const backTo = entry ? `/entries/${entry.id}` : '/'
 
   if (!tile || choosing) {
-    return <TilePicker current={tile?.id} backTo={backTo} isEdit={!!entry} onPick={pickTile} />
+    const space = searchParams.get('space')
+    return (
+      <TilePicker
+        backTo={backTo}
+        backLabel={entry ? 'Back to record' : 'Timeline'}
+        events={{ current: tile?.id, onPick: pickTile }}
+        // A record can't become a thing, so editing offers event tiles only.
+        things={
+          entry
+            ? undefined
+            : { onPick: (kind) => navigate(`/things/new?kind=${kind}${space ? `&space=${space}` : ''}`) }
+        }
+      />
+    )
   }
 
   const onSubmit = async (e: FormEvent) => {
@@ -156,25 +137,9 @@ function EntryForm({ entry }: { entry?: Entry }) {
       return
     }
 
-    // The record is saved; now apply file changes one at a time.
-    let failed = 0
-    for (const id of removed) {
-      try {
-        await deleteAttachment(id)
-      } catch {
-        failed++
-      }
-    }
-    for (const [i, { file }] of pending.entries()) {
-      setFileProgress(`Adding files ${i + 1} of ${pending.length}...`)
-      try {
-        await uploadAttachment(saved.id, file)
-      } catch {
-        failed++
-      }
-    }
-    setFileProgress(null)
-    if (removed.size > 0 || pending.length > 0) {
+    // The record is saved; now apply file changes.
+    const failed = await files.apply({ entry: saved.id })
+    if (files.hasChanges) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['attachments', saved.id] }),
         queryClient.invalidateQueries({ queryKey: ['entries'] }),
@@ -184,12 +149,11 @@ function EntryForm({ entry }: { entry?: Entry }) {
     const where = saved.expand?.space?.name
     const when = formatShortDate(saved.entry_date)
     const message = entry ? `Changes saved · ${when}` : where ? `Filed to ${where} · ${when}` : `Filed · ${when}`
-    const fileNote = failed === 1 ? ' · 1 file needs another try' : failed > 1 ? ` · ${failed} files need another try` : ''
-    toast(message + fileNote)
+    toast(message + failedFilesNote(failed))
     navigate(`/entries/${saved.id}`, { replace: true })
   }
 
-  const busy = save.isPending || fileProgress !== null || preparing > 0
+  const busy = save.isPending || files.progress !== null || files.preparing
   const has = (f: TileField) => CATEGORY_FIELDS[tile.category].includes(f)
   const Icon = TILE_ICONS[tile.id]
   const isProject = tile.category === 'project'
@@ -197,13 +161,13 @@ function EntryForm({ entry }: { entry?: Entry }) {
   const uploads = (
     <UploadZone
       existing={existingFiles.data ?? []}
-      removed={removed}
-      onToggleRemoved={toggleRemoved}
-      pending={pending}
-      preparing={preparing > 0}
-      onAdd={addFiles}
-      onRemovePending={(index) => setPending((p) => p.filter((_, i) => i !== index))}
-      rejected={rejected}
+      removed={files.removed}
+      onToggleRemoved={files.toggleRemoved}
+      pending={files.pending}
+      preparing={files.preparing}
+      onAdd={files.addFiles}
+      onRemovePending={files.removePending}
+      rejected={files.rejected}
       hint={isProject ? 'Drawings, approvals and completion certificates' : undefined}
     />
   )
@@ -386,9 +350,9 @@ function EntryForm({ entry }: { entry?: Entry }) {
           <button
             type="submit"
             disabled={busy || !house.data}
-            className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-70"
+            className="rounded-lg bg-button px-5 py-2.5 text-sm font-semibold text-white hover:bg-button-hover disabled:opacity-70"
           >
-            {fileProgress ?? (save.isPending ? 'Filing...' : entry ? 'Save changes' : 'Save record')}
+            {files.progress ?? (save.isPending ? 'Filing...' : entry ? 'Save changes' : 'Save record')}
           </button>
           <Link to={backTo} className="rounded-lg px-4 py-2.5 text-sm text-ink-muted hover:bg-surface-muted">
             Cancel
@@ -396,83 +360,6 @@ function EntryForm({ entry }: { entry?: Entry }) {
         </div>
       </form>
     </main>
-  )
-}
-
-function TilePicker(props: { current?: TileId; backTo: string; isEdit: boolean; onPick: (id: TileId) => void }) {
-  return (
-    <main className="mx-auto max-w-xl px-5 pt-6 md:pt-12">
-      <Link to={props.backTo} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
-        <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
-        {props.isEdit ? 'Back to record' : 'Timeline'}
-      </Link>
-      <h1 className="mt-4 font-display text-3xl leading-tight tracking-tight">What are you logging?</h1>
-
-      <section className="mt-8" aria-labelledby="happened">
-        <h2 id="happened" className="text-lg font-semibold">
-          Something that happened
-        </h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-          {TILES.map((t) => {
-            const Icon = TILE_ICONS[t.id]
-            const selected = props.current === t.id
-            return (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  onClick={() => props.onPick(t.id)}
-                  aria-pressed={props.isEdit ? selected : undefined}
-                  className={`flex w-full items-center gap-4 rounded-xl border bg-surface p-4 text-left hover:border-stone-300 ${
-                    selected ? 'border-ink' : 'border-line'
-                  }`}
-                >
-                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${categoryInfo(t.category).className}`}>
-                    <Icon size={22} strokeWidth={1.5} aria-hidden />
-                  </span>
-                  <span>
-                    <span className="block font-semibold">{t.label}</span>
-                    <span className="block text-sm text-ink-muted">{t.hint}</span>
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-    </main>
-  )
-}
-
-function Choice(props: {
-  legend: string
-  value: string
-  onChange: (value: string) => void
-  options: { value: string; label: string }[]
-}): ReactNode {
-  return (
-    <fieldset>
-      <legend className={labelClass}>{props.legend}</legend>
-      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup">
-        {props.options.map((o) => {
-          const selected = props.value === o.value
-          return (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              // Tapping the selected option again clears it: every choice is optional.
-              onClick={() => props.onChange(selected ? '' : o.value)}
-              className={`rounded-full border px-3.5 py-1.5 text-sm ${
-                selected ? 'border-ink bg-ink font-semibold text-white' : 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
-              }`}
-            >
-              {o.label}
-            </button>
-          )
-        })}
-      </div>
-    </fieldset>
   )
 }
 
