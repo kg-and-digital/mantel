@@ -8,7 +8,8 @@
     "build": "npm --prefix web run build",
     "start": "cd pocketbase && ./pocketbase serve --http=127.0.0.1:8090",
     "test": "npm --prefix web test && npm run test:rules",
-    "test:rules": "./pocketbase/scripts/download.sh && npm --prefix web run test:rules"
+    "test:rules": "./pocketbase/scripts/download.sh && npm --prefix web run test:rules",
+    "seed": "npm --prefix web run seed"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

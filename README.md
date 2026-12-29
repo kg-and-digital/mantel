@@ -14,6 +14,14 @@ npm run dev                    # PocketBase on :8090, Vite on http://localhost:5
 ```
 Admin dashboard: http://127.0.0.1:8090/_/ (create a superuser with `cd pocketbase && ./pocketbase superuser upsert EMAIL PASS`).
 
+### Demo data
+```sh
+npm run seed                   # with `npm run dev` running; safe to re-run (resets the demo accounts)
+```
+Creates `participant_001@example.test` ("Willow Cottage": 53 records over 3 years, 15 photos and PDFs) and
+`participant_002@example.test` (a second household for isolation checks). Password for both: `mantel-demo-123`.
+Fixtures live in `web/e2e/fixtures.ts` so end-to-end tests can import the same data. Local PocketBase only.
+
 ## Checks
 ```sh
 npm --prefix web run typecheck

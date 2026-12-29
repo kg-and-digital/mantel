@@ -11,7 +11,8 @@
     "test": "vitest run --passWithNoTests",
     "test:rules": "vitest run --config vitest.rules.config.ts",
     "preview": "vite preview",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "seed": "node scripts/seed.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^6.0.1",
