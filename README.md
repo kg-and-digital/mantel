@@ -23,10 +23,13 @@ Creates `participant_001@example.test` ("Willow Cottage": 53 records over 3 year
 Fixtures live in `web/e2e/fixtures.ts` so end-to-end tests can import the same data. Local PocketBase only.
 
 ## Checks
+First time only, for end-to-end tests: `cd web && npx playwright install chromium-headless-shell`.
+
 ```sh
 npm --prefix web run typecheck
 npm --prefix web run lint
 npm test                       # unit tests + access-rule integration tests (throwaway PocketBase on :8091)
+npm run test:e2e               # Playwright: desktop + mobile, against a throwaway seeded PocketBase on :8099
 ```
 
 ## Layout
