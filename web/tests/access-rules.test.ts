@@ -192,10 +192,20 @@ describe('isolation between users', () => {
   })
 })
 
-describe('space deletion', () => {
-  it('keeps entries and clears their space link', async () => {
-    await a.client.collection('spaces').delete(aSpaceId)
-    const entry = await a.client.collection('entries').getOne(aEntryId)
-    expect(entry.space).toBe('')
+describe('space lifecycle: add and rename only', () => {
+  it('lets owners add and rename spaces', async () => {
+    const loft = await a.client.collection('spaces').create({ house: a.house.id, name: 'Loft', type: 'room' })
+    const renamed = await a.client.collection('spaces').update(loft.id, { name: 'Attic' })
+    expect(renamed.name).toBe('Attic')
+  })
+
+  it('does not let owners delete a space', async () => {
+    await expect(a.client.collection('spaces').delete(aSpaceId)).rejects.toThrow()
+    expect((await a.client.collection('spaces').getOne(aSpaceId)).name).toBe('Kitchen')
+  })
+
+  it('does not let owners change a space between room and system', async () => {
+    await expect(a.client.collection('spaces').update(aSpaceId, { type: 'system' })).rejects.toThrow()
+    expect((await a.client.collection('spaces').getOne(aSpaceId)).type).toBe('room')
   })
 })

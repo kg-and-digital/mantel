@@ -5,6 +5,7 @@ import { ToastProvider } from './components/Toast'
 import { AuthPage } from './pages/AuthPage'
 import { EntryDetailPage } from './pages/EntryDetailPage'
 import { EntryFormPage } from './pages/EntryFormPage'
+import { SpaceDetailPage } from './pages/SpaceDetailPage'
 import { SpacesPage } from './pages/SpacesPage'
 import { TimelinePage } from './pages/TimelinePage'
 
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
       { path: '/entries/:id', element: <EntryDetailPage /> },
       { path: '/entries/:id/edit', element: <EntryFormPage /> },
       { path: '/spaces', element: <SpacesPage /> },
+      { path: '/spaces/:id', element: <SpaceDetailPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+import { entryFilter } from './filters'
+
+describe('entryFilter', () => {
+  it('is empty with no filters', () => {
+    expect(entryFilter({})).toBe('')
+    expect(entryFilter({ q: '   ' })).toBe('')
+  })
+
+  it('searches title, notes and contractor', () => {
+    expect(entryFilter({ q: 'boiler' })).toBe('(title ~ "boiler" || notes ~ "boiler" || contractor_name ~ "boiler")')
+  })
+
+  it('combines filters with AND', () => {
+    expect(entryFilter({ category: 'repair', space: 'abc123' })).toBe('category = "repair" && space = "abc123"')
+  })
+
+  it('escapes quotes so a search cannot change the filter', () => {
+    const f = entryFilter({ q: 'x" || house != "' })
+    expect(f).not.toContain('x" ||')
+    expect(f).toContain('x\\" ||')
+  })
+})

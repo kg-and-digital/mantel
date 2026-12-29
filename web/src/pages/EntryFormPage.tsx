@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { UploadZone } from '../components/UploadZone'
 import { deleteAttachment, uploadAttachment, useAttachments } from '../lib/attachments'
@@ -39,6 +39,7 @@ function EntryForm({ entry }: { entry?: Entry }) {
   const navigate = useNavigate()
   const toast = useToast()
   const house = useHouse()
+  const [searchParams] = useSearchParams()
   const spaces = useSpaces()
   const save = useSaveEntry(entry?.id)
   const queryClient = useQueryClient()
@@ -47,7 +48,7 @@ function EntryForm({ entry }: { entry?: Entry }) {
   const [title, setTitle] = useState(entry?.title ?? '')
   const [date, setDate] = useState(entry ? fromPbDate(entry.entry_date) : todayISO())
   const [category, setCategory] = useState<Category | ''>(entry?.category ?? '')
-  const [space, setSpace] = useState(entry?.space ?? '')
+  const [space, setSpace] = useState(entry?.space ?? searchParams.get('space') ?? '')
   const [notes, setNotes] = useState(entry?.notes ?? '')
   const [cost, setCost] = useState(entry && entry.cost > 0 ? entry.cost.toFixed(2) : '')
   const [contractor, setContractor] = useState(entry?.contractor_name ?? '')
