@@ -1,6 +1,7 @@
 // Checks that one user can never see or change another user's house records.
 // Starts a throwaway PocketBase with the repo's migrations and hooks.
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -50,6 +51,15 @@ let aAttachment: { id: string; file: string }
 
 beforeAll(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'mantel-pb-'))
+  // An admin account must exist, or PocketBase opens its first-run page in the browser.
+  spawnSync(join(PB_DIR, 'pocketbase'), [
+    'superuser',
+    'upsert',
+    'participant_admin@example.test',
+    randomUUID(),
+    `--dir=${dataDir}`,
+    `--migrationsDir=${join(PB_DIR, 'pb_migrations')}`,
+  ])
   server = spawn(
     join(PB_DIR, 'pocketbase'),
     [

@@ -3,6 +3,7 @@
 // Data lives in web/.e2e-tmp and is replaced on every run.
 
 import { spawn, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { mkdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
@@ -25,6 +26,17 @@ function run(cmd: string, args: string[], env: Record<string, string> = {}) {
 }
 
 run('npx', ['vite', 'build', '--outDir', join(tmp, 'public'), '--emptyOutDir', '--logLevel', 'warn'])
+
+// An admin account must exist, or PocketBase opens its first-run page in the
+// developer's browser on every run. Random password: nobody needs to log in.
+run(join(pbDir, 'pocketbase'), [
+  'superuser',
+  'upsert',
+  'participant_admin@example.test',
+  randomUUID(),
+  `--dir=${join(tmp, 'data')}`,
+  `--migrationsDir=${join(pbDir, 'pb_migrations')}`,
+])
 
 const pocketbase = spawn(
   join(pbDir, 'pocketbase'),
