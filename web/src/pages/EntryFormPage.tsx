@@ -8,25 +8,34 @@ import { TilePicker } from '../components/TilePicker'
 import { UploadZone } from '../components/UploadZone'
 import { failedFilesNote, useFileChanges } from '../hooks/useFileChanges'
 import { useAttachments } from '../lib/attachments'
-import { categoryInfo } from '../lib/categories'
+import { CATEGORIES, categoryInfo } from '../lib/categories'
 import { useEntry, useSaveEntry } from '../lib/entries'
 import { formatShortDate, fromPbDate, parseCost, toPbDate, todayISO } from '../lib/format'
 import { LIMITS, detailDateProblem, latestRecordDate, recordDateProblem } from '../lib/limits'
 import { useHouse } from '../lib/house'
 import { TILE_ICONS } from '../lib/icons'
-import { CATEGORY_FIELDS, tileById, tileForEntry, tileValues, type TileField, type TileId } from '../lib/tiles'
+import { CATEGORY_FIELDS, tileById, tileForEntry, tileValues, type Tile, type TileField } from '../lib/tiles'
 import { useToast } from '../lib/toast'
-import type { DoneBy, Entry } from '../lib/types'
+import type { Category, DoneBy, Entry } from '../lib/types'
 
 const inputClass =
   'mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-[0.9375rem] focus:border-accent focus:outline-none'
 const labelClass = 'block text-sm font-medium'
 
 
-/** /entries/new and /entries/:id/edit */
+/**
+ * /entries/new: "What are you logging?", then the form for that tile (?tile=…).
+ * /entries/:id/edit: the form, with the category as chips.
+ * Leaving a new form, back to the tiles or anywhere else, discards what was typed: the form is
+ * keyed on its tile, so it starts empty every time.
+ */
 export function EntryFormPage() {
   const { id } = useParams()
   const existing = useEntry(id)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const space = searchParams.get('space') ?? ''
+  const tile = tileById(searchParams.get('tile'))
 
   if (id && existing.isPending) {
     return <p className="px-5 pt-12 text-sm text-ink-subtle">Opening your logbook...</p>
@@ -38,72 +47,61 @@ export function EntryFormPage() {
       </p>
     )
   }
-  return <EntryForm key={id ?? 'new'} entry={existing.data} />
+  if (existing.data) return <EntryForm key={existing.data.id} entry={existing.data} />
+
+  if (!tile) {
+    return (
+      <TilePicker
+        backTo="/"
+        backLabel="Timeline"
+        events={{
+          onPick: (next) =>
+            setSearchParams((p) => {
+              const params = new URLSearchParams(p)
+              params.set('tile', next)
+              return params
+            }),
+        }}
+        things={{
+          onPick: (kind) =>
+            navigate(`/things/new?kind=${kind}${space ? `&space=${space}` : ''}`, {
+              state: { back: `/entries/new${space ? `?space=${space}` : ''}` },
+            }),
+        }}
+      />
+    )
+  }
+  return <EntryForm key={tile.id} tile={tile} />
 }
 
-function EntryForm({ entry }: { entry?: Entry }) {
+function EntryForm({ entry, tile: chosenTile }: { entry?: Entry; tile?: Tile }) {
   const navigate = useNavigate()
   const toast = useToast()
   const house = useHouse()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const save = useSaveEntry(entry?.id)
   const queryClient = useQueryClient()
   const existingFiles = useAttachments(entry?.id)
 
-  // Step 1 (which tile) lives in the URL so Back returns to the picker; the
-  // form's values live in state, so changing tile keeps what was typed.
-  const tile = tileById(searchParams.get('tile')) ?? (entry ? tileForEntry(entry) : undefined)
-  const choosing = !tile || searchParams.get('choose') === '1'
-
-  function pickTile(id: TileId) {
-    setRoutine(tileById(id)!.routine) // a tile presets the routine flag
-    setSearchParams((p) => {
-      const next = new URLSearchParams(p)
-      next.delete('choose')
-      next.set('tile', id)
-      return next
-    })
-  }
-
-  function changeTile() {
-    setSearchParams((p) => {
-      const next = new URLSearchParams(p)
-      next.set('choose', '1')
-      return next
-    })
-  }
-
+  // A new record's category comes from its tile; an edited one can change it with the chips.
+  const [category, setCategory] = useState<Category>(entry?.category ?? chosenTile!.category)
   const [title, setTitle] = useState(entry?.title ?? '')
   const [date, setDate] = useState(entry ? fromPbDate(entry.entry_date) : todayISO())
   const [space, setSpace] = useState(entry?.space ?? searchParams.get('space') ?? '')
   const [notes, setNotes] = useState(entry?.notes ?? '')
   const [cost, setCost] = useState(entry && entry.cost > 0 ? entry.cost.toFixed(2) : '')
   const [contractor, setContractor] = useState(entry?.contractor_name ?? '')
-  const [routine, setRoutine] = useState(entry?.routine ?? false) // maintenance only; tiles preset it
+  const [routine, setRoutine] = useState(entry?.routine ?? chosenTile!.routine) // maintenance only; tiles preset it
   const [doneBy, setDoneBy] = useState<'' | DoneBy>(entry?.done_by ?? '')
   const [guaranteeUntil, setGuaranteeUntil] = useState(entry?.details?.guarantee_until ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const files = useFileChanges()
 
-
-  const backTo = entry ? `/entries/${entry.id}` : '/'
-
-  if (!tile || choosing) {
-    const space = searchParams.get('space')
-    return (
-      <TilePicker
-        backTo={backTo}
-        backLabel={entry ? 'Back to record' : 'Timeline'}
-        events={{ current: tile?.id, onPick: pickTile }}
-        // A record can't become a thing, so editing offers event tiles only.
-        things={
-          entry
-            ? undefined
-            : { onPick: (kind) => navigate(`/things/new?kind=${kind}${space ? `&space=${space}` : ''}`) }
-        }
-      />
-    )
-  }
+  const tile = chosenTile ?? tileForEntry({ category, routine })
+  const fromSpace = searchParams.get('space')
+  // Back from a new form goes to the tiles (replacing this page, so the form isn't kept); Cancel leaves.
+  const backTo = entry ? `/entries/${entry.id}` : `/entries/new${fromSpace ? `?space=${fromSpace}` : ''}`
+  const cancelTo = entry ? `/entries/${entry.id}` : '/'
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -112,7 +110,7 @@ function EntryForm({ entry }: { entry?: Entry }) {
     if (!title.trim()) next.title = "Give this record a short title so it's easy to find later."
     if (!date) next.date = 'Add the date this happened.'
     else if (recordDateProblem(date)) next.date = recordDateProblem(date)
-    if (CATEGORY_FIELDS[tile.category].includes('cost') && Number.isNaN(parsedCost)) {
+    if (CATEGORY_FIELDS[category].includes('cost') && Number.isNaN(parsedCost)) {
       next.cost = 'Enter the cost as a number, like 450 or 450.00.'
     } else if (parsedCost !== null && parsedCost > LIMITS.maxCost) {
       next.cost = 'Costs go up to £10,000,000. Check the amount.'
@@ -131,7 +129,7 @@ function EntryForm({ entry }: { entry?: Entry }) {
         title: title.trim(),
         entry_date: toPbDate(date),
         notes: notes.trim(),
-        ...tileValues(tile.category, {
+        ...tileValues(category, {
           routine,
           doneBy,
           contractor,
@@ -161,9 +159,9 @@ function EntryForm({ entry }: { entry?: Entry }) {
   }
 
   const busy = save.isPending || files.progress !== null || files.preparing
-  const has = (f: TileField) => CATEGORY_FIELDS[tile.category].includes(f)
+  const has = (f: TileField) => CATEGORY_FIELDS[category].includes(f)
   const Icon = TILE_ICONS[tile.id]
-  const isProject = tile.category === 'project'
+  const isProject = category === 'project'
 
   const uploads = (
     <UploadZone
@@ -181,20 +179,19 @@ function EntryForm({ entry }: { entry?: Entry }) {
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-6 md:pt-12">
-      <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
+      <Link to={backTo} replace={!entry} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
-        {entry ? 'Back to record' : 'Timeline'}
+        {entry ? 'Back to record' : 'Back'}
       </Link>
       <h1 className="mt-4 font-display text-3xl leading-tight tracking-tight">{entry ? 'Edit record' : tile.label}</h1>
-      <div className="mt-3 flex items-center gap-3">
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${categoryInfo(tile.category).className}`}>
-          <Icon size={15} strokeWidth={1.5} aria-hidden />
-          {categoryInfo(tile.category).label}
-        </span>
-        <button type="button" onClick={changeTile} className="text-sm text-ink-muted underline underline-offset-4 hover:text-ink">
-          Change type
-        </button>
-      </div>
+      {!entry && (
+        <div className="mt-3">
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${categoryInfo(category).className}`}>
+            <Icon size={15} strokeWidth={1.5} aria-hidden />
+            {categoryInfo(category).label}
+          </span>
+        </div>
+      )}
 
       <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6">
         <div>
@@ -231,6 +228,16 @@ function EntryForm({ entry }: { entry?: Entry }) {
           />
           <FieldError id="date-error" message={errors.date} />
         </div>
+
+        {entry && (
+          <Choice
+            legend="Category"
+            required
+            value={category}
+            onChange={(v) => setCategory(v as Category)}
+            options={CATEGORIES.map((c) => ({ value: c.value, label: c.label }))}
+          />
+        )}
 
         <div className="space-y-6 border-t border-line pt-6">
           <p className="text-sm text-ink-subtle">Optional details</p>
@@ -369,7 +376,7 @@ function EntryForm({ entry }: { entry?: Entry }) {
           >
             {files.progress ?? (save.isPending ? 'Filing...' : entry ? 'Save changes' : 'Save record')}
           </button>
-          <Link to={backTo} className="rounded-lg px-4 py-2.5 text-sm text-ink-muted hover:bg-surface-muted">
+          <Link to={cancelTo} className="rounded-lg px-4 py-2.5 text-sm text-ink-muted hover:bg-surface-muted">
             Cancel
           </Link>
         </div>

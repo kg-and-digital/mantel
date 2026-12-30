@@ -2,12 +2,13 @@ import type { ReactNode } from 'react'
 
 const labelClass = 'block text-sm font-medium'
 
-/** Optional single choice as chips; tapping the selected chip clears it. */
+/** Single choice as chips. Optional by default: tapping the selected chip clears it, unless required. */
 export function Choice(props: {
   legend: string
   value: string
   onChange: (value: string) => void
   options: { value: string; label: string }[]
+  required?: boolean
 }): ReactNode {
   return (
     <fieldset>
@@ -21,8 +22,8 @@ export function Choice(props: {
               type="button"
               role="radio"
               aria-checked={selected}
-              // Tapping the selected option again clears it: every choice is optional.
-              onClick={() => props.onChange(selected ? '' : o.value)}
+              // Tapping the selected option again clears it, unless a choice is required.
+              onClick={() => props.onChange(selected && !props.required ? '' : o.value)}
               className={`rounded-full border px-3.5 py-1.5 text-sm ${
                 selected ? 'border-ink bg-ink font-semibold text-white' : 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
               }`}

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Choice } from '../components/Choice'
 import { DimensionsInput } from '../components/DimensionsInput'
 import { SpacePicker } from '../components/SpacePicker'
@@ -15,7 +15,7 @@ import { THING_ICONS } from '../lib/icons'
 import { useItem, useSaveItem } from '../lib/items'
 import { LIMITS } from '../lib/limits'
 import { dimensionsFrom, measurementDetails } from '../lib/measurements'
-import { formValues, itemDetails, thingKind, visibleFields, type ThingField } from '../lib/things'
+import { formValues, itemDetails, thingKind, visibleFields, type ThingField, type ThingKind } from '../lib/things'
 import { useToast } from '../lib/toast'
 import type { Item, ItemKind } from '../lib/types'
 
@@ -23,19 +23,46 @@ const inputClass =
   'mt-1.5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-[0.9375rem] focus:border-accent focus:outline-none'
 const labelClass = 'block text-sm font-medium'
 
-/** /things/new?kind=…&space=… and /things/:id/edit */
+/**
+ * /things/new?kind=…&space=… and /things/:id/edit. A thing's kind is fixed once it exists.
+ * Leaving a new form discards what was typed: the form is keyed on its kind and starts empty.
+ */
 export function ItemFormPage() {
   const { id } = useParams()
   const existing = useItem(id)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const space = searchParams.get('space') ?? ''
+  const kind = thingKind(searchParams.get('kind'))
 
   if (id && existing.isPending) return <p className="px-5 pt-12 text-sm text-ink-subtle">Opening your logbook...</p>
   if (id && existing.isError) {
     return <p className="px-5 pt-12 text-sm text-ink-muted">We couldn't find this. It may have been removed.</p>
   }
-  return <ItemForm key={id ?? 'new'} item={existing.data} />
+  if (existing.data) return <ItemForm key={existing.data.id} item={existing.data} kind={thingKind(existing.data.kind)!} />
+
+  if (!kind) {
+    return (
+      <TilePicker
+        backTo={space ? `/spaces/${space}` : '/spaces'}
+        backLabel="Spaces"
+        things={{
+          onPick: (next: ItemKind) =>
+            setSearchParams(
+              (p) => {
+                const params = new URLSearchParams(p)
+                params.set('kind', next)
+                return params
+              },
+              { state: { back: `/things/new${space ? `?space=${space}` : ''}` } },
+            ),
+        }}
+      />
+    )
+  }
+  return <ItemForm key={kind.kind} kind={kind} />
 }
 
-function ItemForm({ item }: { item?: Item }) {
+function ItemForm({ item, kind }: { item?: Item; kind: ThingKind }) {
   const navigate = useNavigate()
   const toast = useToast()
   const house = useHouse()
@@ -44,11 +71,10 @@ function ItemForm({ item }: { item?: Item }) {
   const existingFiles = useItemAttachments(item?.id)
   const files = useFileChanges()
   const spaces = useSpaces()
-  const [searchParams, setSearchParams] = useSearchParams()
-
-  // Like the record form: the kind lives in the URL, the values in state.
-  const kind = thingKind(searchParams.get('kind')) ?? (item ? thingKind(item.kind) : undefined)
-  const choosing = !kind || searchParams.get('choose') === '1'
+  const [searchParams] = useSearchParams()
+  // Opened from the tiles? Then Back returns there (see EntryFormPage and the picker above).
+  const location = useLocation()
+  const fromPicker = (location.state as { back?: string } | null)?.back
 
   const [name, setName] = useState(item?.name ?? '')
   const [space, setSpace] = useState(item?.space ?? searchParams.get('space') ?? '')
@@ -57,27 +83,9 @@ function ItemForm({ item }: { item?: Item }) {
   const [dims, setDims] = useState(() => dimensionsFrom(item?.details))
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const tab = kind?.kind === 'measurement' ? '?tab=measurements' : ''
-  const backTo = item ? `/things/${item.id}` : space ? `/spaces/${space}${tab}` : '/spaces'
-
-  function pickKind(next: ItemKind) {
-    setSearchParams((p) => {
-      const params = new URLSearchParams(p)
-      params.delete('choose')
-      params.set('kind', next)
-      return params
-    })
-  }
-
-  if (!kind || choosing) {
-    return (
-      <TilePicker
-        backTo={backTo}
-        backLabel={item ? 'Back' : 'Spaces'}
-        things={{ current: kind?.kind, onPick: pickKind }}
-      />
-    )
-  }
+  const tab = kind.kind === 'measurement' ? '?tab=measurements' : ''
+  const cancelTo = item ? `/things/${item.id}` : space ? `/spaces/${space}${tab}` : '/spaces'
+  const backTo = fromPicker ?? cancelTo
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -138,23 +146,16 @@ function ItemForm({ item }: { item?: Item }) {
 
   return (
     <main className="mx-auto max-w-xl px-5 pt-6 md:pt-12">
-      <Link to={backTo} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
+      <Link to={backTo} replace={!!fromPicker} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
         <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
-        {item || space ? 'Back' : 'Spaces'}
+        {item || space || fromPicker ? 'Back' : 'Spaces'}
       </Link>
       <h1 className="mt-4 font-display text-3xl leading-tight tracking-tight">{item ? 'Edit' : kind.label}</h1>
-      <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3 py-1 text-sm font-medium text-ink-muted">
           <Icon size={15} strokeWidth={1.5} aria-hidden />
           {kind.label}
         </span>
-        <button
-          type="button"
-          onClick={() => setSearchParams((p) => new URLSearchParams([...p, ['choose', '1']]))}
-          className="text-sm text-ink-muted underline underline-offset-4 hover:text-ink"
-        >
-          Change type
-        </button>
       </div>
 
       <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6">
@@ -219,7 +220,7 @@ function ItemForm({ item }: { item?: Item }) {
           >
             {files.progress ?? (save.isPending ? 'Saving...' : item ? 'Save changes' : 'Save')}
           </button>
-          <Link to={backTo} className="rounded-lg px-4 py-2.5 text-sm text-ink-muted hover:bg-surface-muted">
+          <Link to={cancelTo} className="rounded-lg px-4 py-2.5 text-sm text-ink-muted hover:bg-surface-muted">
             Cancel
           </Link>
         </div>

@@ -120,11 +120,22 @@ test('a document needs its file, and prices must be amounts', async ({ page }) =
   await expect(page.getByText('Enter the price as a number, like 450 or 450.00.')).toBeVisible()
 })
 
-test('a record cannot be changed into a thing', async ({ page }) => {
+test("a thing's kind is fixed once created; a new thing goes back to the tiles", async ({ page }) => {
   await logIn(page, demo.email, demo.password)
-  await page.getByRole('link', { name: /Kitchen repainted/ }).click()
+  await page.getByRole('link', { name: 'Log work' }).click()
+  await page.getByRole('button', { name: /^Appliance or equipment/ }).click()
+  await page.getByLabel('Name', { exact: true }).fill('Half-written thing')
+  await page.getByRole('link', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'What are you logging?' })).toBeVisible()
+  await page.getByRole('button', { name: /^Appliance or equipment/ }).click()
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('')
+
+  await page.goto('/spaces')
+  await page.getByRole('heading', { level: 1, name: 'Spaces' }).waitFor()
+  await expect(page.getByRole('link', { name: /^Loft/ })).toContainText('Nothing yet')
+  await page.getByRole('link', { name: /^Heating/ }).click()
+  await page.getByRole('link', { name: /Combi boiler/ }).click()
   await page.getByRole('link', { name: 'Edit' }).click()
-  await page.getByRole('button', { name: 'Change type' }).click()
-  await expect(page.getByRole('heading', { name: 'Something that happened' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Something the house has' })).toHaveCount(0)
+  await expect(page.getByText('Appliance or equipment')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Change type' })).toHaveCount(0)
 })
