@@ -376,6 +376,27 @@ const demoItems: FixtureItem[] = [
     details: { doc_kind: 'survey', issued_by: 'Northgate Surveyors', issued_on: '2024-01-15' },
     files: [{ name: 'house-survey.pdf', kind: 'pdf', lines: ['Northgate Surveyors', 'Level 2 home survey'] }],
   },
+  // Measurements: their own tab per space.
+  {
+    name: 'Fridge alcove',
+    kind: 'measurement',
+    space: 'Kitchen',
+    details: { width: 60, height: 184, depth: 62, unit: 'cm' },
+    notes: 'Skirting takes 1.5 cm off the bottom width.',
+  },
+  { name: 'Kitchen window', kind: 'measurement', space: 'Kitchen', details: { width: 120, height: 105, unit: 'cm' } },
+  { name: 'Oven housing', kind: 'measurement', space: 'Kitchen', details: { width: 560, height: 585, depth: 550, unit: 'mm' } },
+  { name: 'Worktop run', kind: 'measurement', space: 'Kitchen', details: { length: 3.2, unit: 'm' } },
+  { name: 'Back door', kind: 'measurement', space: 'Kitchen', details: { width: 32, height: 78, unit: 'in' } },
+  { name: 'Bay window', kind: 'measurement', space: 'Living Room', details: { width: 240, height: 150, depth: 45, unit: 'cm' } },
+  {
+    name: 'Alcove left of chimney',
+    kind: 'measurement',
+    space: 'Living Room',
+    details: { width: 92, height: 240, depth: 38, unit: 'cm' },
+  },
+  { name: 'Wardrobe alcove', kind: 'measurement', space: 'Bedroom', details: { width: 110, height: 230, depth: 60, unit: 'cm' } },
+  { name: 'Bath', kind: 'measurement', space: 'Bathroom', details: { width: 70, length: 170, unit: 'cm' } },
 ]
 
 export const DEMO_USERS: FixtureUser[] = [

@@ -19,15 +19,19 @@ export function useItem(id: string | undefined) {
   })
 }
 
-/** Number of things per space id ('' = whole house). */
+/** Number of things and of measurements per space id ('' = whole house). */
 export function useItemCounts() {
   return useQuery({
     queryKey: ['items', 'counts'],
     queryFn: async () => {
-      const rows = await pb.collection('items').getFullList<Pick<Item, 'space'>>({ fields: 'space' })
-      const counts = new Map<string, number>()
-      for (const { space } of rows) counts.set(space, (counts.get(space) ?? 0) + 1)
-      return counts
+      const rows = await pb.collection('items').getFullList<Pick<Item, 'space' | 'kind'>>({ fields: 'space,kind' })
+      const things = new Map<string, number>()
+      const measurements = new Map<string, number>()
+      for (const { space, kind } of rows) {
+        const counts = kind === 'measurement' ? measurements : things
+        counts.set(space, (counts.get(space) ?? 0) + 1)
+      }
+      return { things, measurements }
     },
   })
 }

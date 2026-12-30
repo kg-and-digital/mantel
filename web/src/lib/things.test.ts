@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { THING_KINDS, formValues, itemDetails, itemFacts, itemSummary, thingKind, visibleFields } from './things'
+import { HERE_KINDS, THING_KINDS, formValues, itemDetails, itemFacts, itemSummary, thingKind, visibleFields } from './things'
 
 const appliance = thingKind('appliance')!
 const finish = thingKind('finish')!
 const document = thingKind('document')!
 
 describe('kinds', () => {
-  it('defines appliance, finish and document', () => {
-    expect(THING_KINDS.map((k) => k.kind)).toEqual(['appliance', 'finish', 'document'])
+  it('defines appliance, finish, document and measurement', () => {
+    expect(THING_KINDS.map((k) => k.kind)).toEqual(['appliance', 'finish', 'document', 'measurement'])
+    expect(HERE_KINDS.map((k) => k.kind)).not.toContain('measurement')
     expect(thingKind('room')).toBeUndefined()
   })
 

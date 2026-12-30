@@ -54,7 +54,7 @@ Every form: title, space, notes, photos/files. Events also: date.
   (me / someone) and `details` (JSON: guarantee date) are built. Building control and planning
   reference fields were tried and removed (29-12-2026): keep project forms light.
   `item` (optional relation to a thing) arrives in step C.
-- **`items` (things):** `house`, `space`, `kind` (appliance / finish / document), `name`, `details` (JSON),
+- **`items` (things):** `house`, `space`, `kind` (appliance / finish / document / measurement), `name`, `details` (JSON),
   timestamps. Same owner-scoped access rules as entries.
 - **`attachments`:** belong to exactly one entry **or** one item (built in step B).
 - **Per-kind field definitions live in app config**, so a new kind or field needs no database migration.
@@ -69,7 +69,14 @@ Every form: title, space, notes, photos/files. Events also: date.
    `web/src/lib/things.ts`; a document needs its file); a space's *What's here* / *History* tabs; a thing's
    page with facts, notes and files. Things with no space live under **Whole house** (`/spaces/whole-house`),
    which also shows records with no space. A thing's own history arrives with step C.
-3. **C · Connections.** Maintenance and Repair link to a thing; routine records fold on the timeline;
+3. **B2 · Measurements (built, 30-12-2026).** A fourth kind of thing, `measurement`, with its own
+   **Measurements** tab on each room (with a search over names and notes), because it will be the longest
+   list. Sizes are width, height and a third size that switches between **Depth** and **Length**, in one
+   unit: **cm** (default), mm, m or in. Stored in `items.details` as `{ width?, height?, depth? | length?,
+   unit }` in the unit entered (never converted); at least one size is needed. **Rooms only:** no systems,
+   no whole house, enforced in the form and by a server hook (`pb_hooks/measurement_rooms.pb.js`).
+   Shown as `W 60 × H 184 × D 62 cm`.
+4. **C · Connections.** Maintenance and Repair link to a thing; routine records fold on the timeline;
    search results grouped as things → records → documents; "Add the new appliance?" after an Improvement.
 
 ## 6. Deferred (see `BACKLOG.md`)

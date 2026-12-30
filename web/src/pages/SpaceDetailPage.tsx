@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Pencil, Plus } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Pencil, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { SpaceForm } from '../components/SpaceForm'
@@ -8,10 +8,10 @@ import { useSpaces } from '../lib/entries'
 import { WHOLE_HOUSE } from '../lib/filters'
 import { THING_ICONS } from '../lib/icons'
 import { useItems } from '../lib/items'
-import { THING_KINDS, itemSummary } from '../lib/things'
+import { HERE_KINDS, itemSummary } from '../lib/things'
 import { useToast } from '../lib/toast'
 
-/** /spaces/:id (or /spaces/whole-house): What's here and History tabs. */
+/** /spaces/:id (or /spaces/whole-house): What's here, Measurements and History tabs. */
 export function SpaceDetailPage() {
   const { id = '' } = useParams()
   const spaces = useSpaces()
@@ -22,11 +22,13 @@ export function SpaceDetailPage() {
   const whole = id === WHOLE_HOUSE
   const space = spaces.data?.find((s) => s.id === id)
   const name = whole ? 'Whole house' : space?.name
-  const tab = params.get('tab') === 'history' ? 'history' : 'here'
+  // Measurements are for rooms only, so systems and the whole house have two tabs.
+  const tabs = space?.type === 'room' ? TABS : TABS.filter(([value]) => value !== 'measurements')
+  const tab = tabs.find(([value]) => value === params.get('tab'))?.[0] ?? 'here'
   const logHere = whole ? '/entries/new' : `/entries/new?space=${id}`
 
-  function showTab(next: 'here' | 'history') {
-    setParams(next === 'history' ? { tab: 'history' } : {}, { replace: true })
+  function showTab(next: Tab) {
+    setParams(next === 'here' ? {} : { tab: next }, { replace: true })
   }
 
   return (
@@ -75,14 +77,9 @@ export function SpaceDetailPage() {
           <div
             role="tablist"
             aria-label={`${name} views`}
-            className="mt-6 grid grid-cols-2 rounded-xl border border-line bg-surface-muted p-1"
+            className={`mt-6 grid rounded-xl border border-line bg-surface-muted p-1 ${tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}
           >
-            {(
-              [
-                ['here', 'What’s here'],
-                ['history', 'History'],
-              ] as const
-            ).map(([value, label]) => (
+            {tabs.map(([value, label]) => (
               <button
                 key={value}
                 type="button"
@@ -98,9 +95,9 @@ export function SpaceDetailPage() {
             ))}
           </div>
 
-          {tab === 'here' ? (
-            <WhatsHere space={whole ? '' : id} name={name} logHere={logHere} />
-          ) : (
+          {tab === 'here' && <WhatsHere space={whole ? '' : id} name={name} logHere={logHere} />}
+          {tab === 'measurements' && <Measurements space={id} name={name} />}
+          {tab === 'history' && (
             <>
               <SpendSummary filters={{ space: id }} />
               <TimelineList
@@ -128,7 +125,14 @@ export function SpaceDetailPage() {
   )
 }
 
-/** Things in this space, grouped by kind. */
+const TABS = [
+  ['here', 'What’s here'],
+  ['measurements', 'Measurements'],
+  ['history', 'History'],
+] as const
+type Tab = (typeof TABS)[number][0]
+
+/** Things in this space (but not measurements), grouped by kind. */
 function WhatsHere({ space, name, logHere }: { space: string; name: string; logHere: string }) {
   const items = useItems(space)
   const add = (
@@ -145,7 +149,8 @@ function WhatsHere({ space, name, logHere }: { space: string; name: string; logH
   if (items.isError) {
     return <p className="mt-10 text-sm text-ink-muted">We couldn't open this just now. Try refreshing in a moment.</p>
   }
-  if (items.data.length === 0) {
+  const things = items.data.filter((i) => i.kind !== 'measurement')
+  if (things.length === 0) {
     return (
       <div className="mt-8 rounded-xl border border-line bg-surface p-5 md:p-8">
         <p className="text-[0.9375rem] leading-relaxed text-ink-muted">
@@ -164,8 +169,8 @@ function WhatsHere({ space, name, logHere }: { space: string; name: string; logH
 
   return (
     <>
-      {THING_KINDS.map((k) => {
-        const group = items.data.filter((i) => i.kind === k.kind)
+      {HERE_KINDS.map((k) => {
+        const group = things.filter((i) => i.kind === k.kind)
         if (group.length === 0) return null
         const Icon = THING_ICONS[k.kind]
         return (
@@ -198,6 +203,86 @@ function WhatsHere({ space, name, logHere }: { space: string; name: string; logH
           </section>
         )
       })}
+      {add}
+    </>
+  )
+}
+
+/** Measurements in this space, by name, with a search: this list grows long. */
+function Measurements({ space, name }: { space: string; name: string }) {
+  const items = useItems(space)
+  const [query, setQuery] = useState('')
+  const addTo = `/things/new?kind=measurement&space=${space}`
+  const add = (
+    <Link
+      to={addTo}
+      className="mt-8 flex h-11 items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-300 text-sm font-medium text-ink-muted hover:text-ink"
+    >
+      <Plus size={16} strokeWidth={1.5} aria-hidden />
+      Add a measurement
+    </Link>
+  )
+
+  if (items.isPending) return <p className="mt-10 text-sm text-ink-subtle">Opening your logbook...</p>
+  if (items.isError) {
+    return <p className="mt-10 text-sm text-ink-muted">We couldn't open this just now. Try refreshing in a moment.</p>
+  }
+  const measurements = items.data.filter((i) => i.kind === 'measurement')
+  if (measurements.length === 0) {
+    return (
+      <div className="mt-8 rounded-xl border border-line bg-surface p-5 md:p-8">
+        <p className="text-[0.9375rem] leading-relaxed text-ink-muted">
+          No measurements for {name} yet. Note down alcoves, windows and walls once, and have them to hand in the shop.
+        </p>
+        <Link
+          to={addTo}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3.5 py-2 text-sm font-medium hover:bg-surface-muted"
+        >
+          <Plus size={16} strokeWidth={1.5} aria-hidden />
+          Add a measurement
+        </Link>
+      </div>
+    )
+  }
+
+  const q = query.trim().toLowerCase()
+  const shown = q ? measurements.filter((m) => `${m.name} ${m.notes}`.toLowerCase().includes(q)) : measurements
+
+  return (
+    <>
+      <div className="relative mt-8">
+        <Search
+          size={18}
+          strokeWidth={1.5}
+          aria-hidden
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle"
+        />
+        <input
+          type="search"
+          aria-label={`Search measurements in ${name}`}
+          placeholder="Search measurements"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-11 w-full rounded-lg border border-line bg-surface pl-10 pr-3 text-[0.9375rem] focus:border-accent focus:outline-none"
+        />
+      </div>
+      {shown.length === 0 ? (
+        <p className="mt-6 text-sm text-ink-muted">No measurements match “{query.trim()}”.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
+          {shown.map((m) => (
+            <li key={m.id}>
+              <Link to={`/things/${m.id}`} className="flex items-center gap-4 px-4 py-3.5 hover:bg-surface-muted md:px-5">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{m.name}</span>
+                  <span className="mt-0.5 block font-mono text-sm tabular-nums text-ink-muted">{itemSummary(m)}</span>
+                </span>
+                <ChevronRight size={18} strokeWidth={1.5} aria-hidden className="shrink-0 text-ink-subtle" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       {add}
     </>
   )

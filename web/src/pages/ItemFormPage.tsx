@@ -3,14 +3,17 @@ import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Choice } from '../components/Choice'
+import { DimensionsInput } from '../components/DimensionsInput'
 import { SpacePicker } from '../components/SpacePicker'
 import { TilePicker } from '../components/TilePicker'
 import { UploadZone } from '../components/UploadZone'
 import { failedFilesNote, useFileChanges } from '../hooks/useFileChanges'
 import { useItemAttachments } from '../lib/attachments'
+import { useSpaces } from '../lib/entries'
 import { useHouse } from '../lib/house'
 import { THING_ICONS } from '../lib/icons'
 import { useItem, useSaveItem } from '../lib/items'
+import { dimensionsFrom, measurementDetails } from '../lib/measurements'
 import { formValues, itemDetails, thingKind, visibleFields, type ThingField } from '../lib/things'
 import { useToast } from '../lib/toast'
 import type { Item, ItemKind } from '../lib/types'
@@ -39,6 +42,7 @@ function ItemForm({ item }: { item?: Item }) {
   const save = useSaveItem(item?.id)
   const existingFiles = useItemAttachments(item?.id)
   const files = useFileChanges()
+  const spaces = useSpaces()
   const [searchParams, setSearchParams] = useSearchParams()
 
   // Like the record form: the kind lives in the URL, the values in state.
@@ -49,9 +53,11 @@ function ItemForm({ item }: { item?: Item }) {
   const [space, setSpace] = useState(item?.space ?? searchParams.get('space') ?? '')
   const [notes, setNotes] = useState(item?.notes ?? '')
   const [values, setValues] = useState<Record<string, string>>(formValues(item?.details ?? null))
+  const [dims, setDims] = useState(() => dimensionsFrom(item?.details))
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const backTo = item ? `/things/${item.id}` : space ? `/spaces/${space}` : '/spaces'
+  const tab = kind?.kind === 'measurement' ? '?tab=measurements' : ''
+  const backTo = item ? `/things/${item.id}` : space ? `/spaces/${space}${tab}` : '/spaces'
 
   function pickKind(next: ItemKind) {
     setSearchParams((p) => {
@@ -76,7 +82,9 @@ function ItemForm({ item }: { item?: Item }) {
     e.preventDefault()
     const next: Record<string, string> = {}
     if (!name.trim()) next.name = "Give this a short name so it's easy to find later."
-    const result = itemDetails(kind, values)
+    const result = kind.kind === 'measurement' ? measurementDetails(dims) : itemDetails(kind, values)
+    const isRoom = spaces.data?.some((s) => s.id === space && s.type === 'room')
+    if (kind.kind === 'measurement' && !isRoom) next.space = 'Choose the room this measurement is in.'
     if ('error' in result && result.error) next[result.field] = result.error
     const hasFile = files.pending.length > 0 || (existingFiles.data ?? []).some((a) => !files.removed.has(a.id))
     if (kind.kind === 'document' && !hasFile) next.files = "Add the document itself, so it's here when you need it."
@@ -167,10 +175,16 @@ function ItemForm({ item }: { item?: Item }) {
         </div>
 
         {kind.kind === 'document' && uploads}
+        {kind.kind === 'measurement' && (
+          <>
+            <DimensionsInput value={dims} onChange={setDims} errors={errors} />
+            <SpacePicker value={space} onChange={setSpace} roomsOnly error={errors.space} />
+          </>
+        )}
 
         <div className="space-y-6 border-t border-line pt-6">
           <p className="text-sm text-ink-subtle">Optional details</p>
-          <SpacePicker value={space} onChange={setSpace} />
+          {kind.kind !== 'measurement' && <SpacePicker value={space} onChange={setSpace} />}
           {visibleFields(kind, values).map((f) => (
             <Field key={f.key} field={f} value={values[f.key] ?? ''} error={errors[f.key]} onChange={(v) => set(f.key, v)} />
           ))}

@@ -20,7 +20,8 @@ export function ItemPage() {
   const [deleteError, setDeleteError] = useState(false)
 
   const spaceId = item.data?.space
-  const backTo = spaceId ? `/spaces/${spaceId}` : '/spaces/whole-house'
+  const tab = item.data?.kind === 'measurement' ? '?tab=measurements' : ''
+  const backTo = `/spaces/${spaceId || 'whole-house'}${tab}`
   const backLabel = item.data?.expand?.space?.name ?? 'Whole house'
 
   async function onDelete() {

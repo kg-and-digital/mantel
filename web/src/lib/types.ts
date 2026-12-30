@@ -36,7 +36,7 @@ export interface Entry extends RecordModel {
   expand?: { space?: Space; attachments_via_entry?: Attachment[] }
 }
 
-export type ItemKind = 'appliance' | 'finish' | 'document'
+export type ItemKind = 'appliance' | 'finish' | 'document' | 'measurement'
 
 /** A thing the house has. details holds kind-specific values (see lib/things.ts). */
 export interface Item extends RecordModel {

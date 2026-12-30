@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router'
 import { SpaceForm } from '../components/SpaceForm'
 import { countLabel } from '../lib/counts'
@@ -13,7 +13,13 @@ export function SpacesPage() {
   const counts = useSpaceCounts()
   const thingCounts = useItemCounts()
   const label = (id: string) =>
-    counts.data && thingCounts.data ? countLabel(counts.data.get(id) ?? 0, thingCounts.data.get(id) ?? 0) : '\u00a0'
+    counts.data && thingCounts.data
+      ? countLabel(
+          counts.data.get(id) ?? 0,
+          thingCounts.data.things.get(id) ?? 0,
+          thingCounts.data.measurements.get(id) ?? 0,
+        )
+      : '\u00a0'
   const toast = useToast()
   const [adding, setAdding] = useState(false)
 
@@ -66,7 +72,7 @@ export function SpacesPage() {
                 <h2 className="font-semibold">Whole house</h2>
                 <span className="mt-1 block text-sm text-ink-muted">Anything that isn’t tied to one room or system</span>
               </span>
-              <span className="shrink-0 font-mono text-xs uppercase tracking-wider tabular-nums text-ink-subtle">{label('')}</span>
+              <span className="shrink-0 font-mono text-xs uppercase tracking-wider tabular-nums text-ink-subtle"><Counts text={label('')} /></span>
             </Link>
           </section>
           <SpaceSection title="Rooms" spaces={rooms} label={label} />
@@ -94,7 +100,7 @@ function SpaceSection({ title, spaces, label }: { title: string; spaces: Space[]
                 >
                   <h3 className="font-semibold">{s.name}</h3>
                   <p className="mt-2 font-mono text-xs uppercase tracking-wider tabular-nums text-ink-subtle">
-                    {label(s.id)}
+                    <Counts text={label(s.id)} />
                   </p>
                 </Link>
               </li>
@@ -104,4 +110,14 @@ function SpaceSection({ title, spaces, label }: { title: string; spaces: Space[]
       )}
     </section>
   )
+}
+
+/** Counts that wrap between parts, never inside one ("2 things" stays together). */
+function Counts({ text }: { text: string }) {
+  return text.split(' · ').map((part, i) => (
+    <Fragment key={part}>
+      {i > 0 && ' · '}
+      <span className="whitespace-nowrap">{part}</span>
+    </Fragment>
+  ))
 }

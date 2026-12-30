@@ -6,8 +6,21 @@ const chip = 'rounded-full border px-3.5 py-1.5 text-sm'
 const on = 'border-ink bg-ink font-semibold text-white'
 const off = 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
 
-/** Space chips grouped as Rooms and Systems. '' means the whole house. */
-export function SpacePicker({ value, onChange }: { value: string; onChange: (spaceId: string) => void }) {
+/**
+ * Space chips grouped as Rooms and Systems. '' means the whole house.
+ * With roomsOnly (measurements), only rooms are offered and one must be chosen.
+ */
+export function SpacePicker({
+  value,
+  onChange,
+  roomsOnly = false,
+  error,
+}: {
+  value: string
+  onChange: (spaceId: string) => void
+  roomsOnly?: boolean
+  error?: string
+}) {
   const spaces = useSpaces()
   const rooms = spaces.data?.filter((s) => s.type === 'room') ?? []
   const systems = spaces.data?.filter((s) => s.type === 'system') ?? []
@@ -20,8 +33,8 @@ export function SpacePicker({ value, onChange }: { value: string; onChange: (spa
         type="button"
         role="radio"
         aria-checked={selected}
-        // Tapping the chosen space again goes back to the whole house.
-        onClick={() => onChange(selected ? '' : id)}
+        // Tapping the chosen space again goes back to the whole house (when that's allowed).
+        onClick={() => onChange(selected && !roomsOnly ? '' : id)}
         className={`${chip} ${selected ? on : off}`}
       >
         {label}
@@ -30,14 +43,27 @@ export function SpacePicker({ value, onChange }: { value: string; onChange: (spa
   }
 
   return (
-    <div role="radiogroup" aria-labelledby="space-label">
+    <div role="radiogroup" aria-labelledby="space-label" aria-describedby={error ? 'space-error' : undefined}>
       <p id="space-label" className="block text-sm font-medium">
-        Space or system
+        {roomsOnly ? 'Room' : 'Space or system'}
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">{option('', 'Whole house')}</div>
+      {roomsOnly ? (
+        <div className="mt-2 flex flex-wrap gap-2">{rooms.map((s) => option(s.id, s.name))}</div>
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">{option('', 'Whole house')}</div>
+      )}
       {spaces.isPending && <p className="mt-3 text-sm text-ink-subtle">Opening your spaces...</p>}
-      <Group label="Rooms" spaces={rooms} option={option} />
-      <Group label="Systems" spaces={systems} option={option} />
+      {!roomsOnly && (
+        <>
+          <Group label="Rooms" spaces={rooms} option={option} />
+          <Group label="Systems" spaces={systems} option={option} />
+        </>
+      )}
+      {error && (
+        <p id="space-error" className="mt-1.5 text-sm text-alteration-fg">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

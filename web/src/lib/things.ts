@@ -1,8 +1,9 @@
-// "Something the house has": appliances, finishes and documents.
+// "Something the house has": appliances, finishes, documents and measurements.
 // Spec: foundations/add-flow-spec.md. A new kind or field is a change here only;
 // values live in items.details, so no database migration is needed.
 
 import { formatCost, formatStamp } from './format'
+import { dimensionFacts, formatDimensions } from './measurements'
 import type { Item, ItemKind } from './types'
 
 export interface ThingField {
@@ -102,7 +103,20 @@ export const THING_KINDS: ThingKind[] = [
       { key: 'expires_on', label: 'Expires on', type: 'date' },
     ],
   },
+  {
+    // Sizes have their own input (components/DimensionsInput) and helpers (lib/measurements.ts).
+    kind: 'measurement',
+    label: 'Measurement',
+    plural: 'Measurements',
+    hint: 'Alcoves, windows, walls, furniture',
+    placeholder: 'e.g. Fridge alcove',
+    uploadHint: 'A photo of the tape measure, or a quick sketch',
+    fields: [],
+  },
 ]
+
+/** Kinds listed under a space's What's here; measurements have their own tab. */
+export const HERE_KINDS = THING_KINDS.filter((k) => k.kind !== 'measurement')
 
 export function thingKind(kind: string | null | undefined): ThingKind | undefined {
   return THING_KINDS.find((k) => k.kind === kind)
@@ -152,6 +166,7 @@ export function displayValue(field: ThingField, value: string | number) {
 
 /** The facts shown on a thing's page, in field order. */
 export function itemFacts(item: Pick<Item, 'kind' | 'details'>) {
+  if (item.kind === 'measurement') return dimensionFacts(item.details)
   const kind = thingKind(item.kind)
   if (!kind) return []
   const values = formValues(item.details)
@@ -162,6 +177,7 @@ export function itemFacts(item: Pick<Item, 'kind' | 'details'>) {
 
 /** One line under a thing's name in lists, e.g. "Setting Plaster · Eggshell". */
 export function itemSummary(item: Pick<Item, 'kind' | 'details'>): string {
+  if (item.kind === 'measurement') return formatDimensions(item.details)
   const d = item.details ?? {}
   const kind = thingKind(item.kind)
   const label = (key: string) => {

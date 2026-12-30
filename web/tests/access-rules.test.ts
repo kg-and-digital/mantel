@@ -286,6 +286,20 @@ describe('things (items)', () => {
     await expect(a.client.collection('attachments').create(neither)).rejects.toThrow()
   })
 
+  it('only lets a measurement belong to a room', async () => {
+    const room = await a.client.collection('spaces').getFirstListItem('name = "Kitchen"')
+    const system = await a.client.collection('spaces').getFirstListItem('name = "Heating"')
+    const sizes = { house: a.house.id, kind: 'measurement', name: 'Alcove', details: { width: 60, unit: 'cm' } }
+    await expect(a.client.collection('items').create({ ...sizes, space: system.id })).rejects.toMatchObject({ status: 400 })
+    await expect(a.client.collection('items').create(sizes)).rejects.toMatchObject({ status: 400 })
+    const ok = await a.client.collection('items').create({ ...sizes, space: room.id })
+    await expect(a.client.collection('items').update(ok.id, { space: system.id })).rejects.toMatchObject({ status: 400 })
+    await expect(a.client.collection('items').update(ok.id, { space: '' })).rejects.toMatchObject({ status: 400 })
+    // Other things can still sit in a system or the whole house.
+    await expect(a.client.collection('items').update(aItemId, { space: system.id })).resolves.toBeTruthy()
+    await a.client.collection('items').delete(ok.id)
+  })
+
   it('removes its files when a thing is deleted', async () => {
     const temp = await a.client.collection('items').create({ house: a.house.id, kind: 'document', name: 'Old manual' })
     const att = await a.client.collection('attachments').create(pdfForm('item', temp.id))

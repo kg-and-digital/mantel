@@ -1,4 +1,14 @@
-import { Bandage, CalendarCheck2, FileText, NotebookPen, PaintRoller, Refrigerator, Ruler, type LucideIcon } from 'lucide-react'
+import {
+  Bandage,
+  CalendarCheck2,
+  FileText,
+  NotebookPen,
+  PaintRoller,
+  Refrigerator,
+  Ruler,
+  RulerDimensionLine,
+  type LucideIcon,
+} from 'lucide-react'
 import type { TileId } from './tiles'
 import type { ItemKind } from './types'
 
@@ -13,4 +23,5 @@ export const THING_ICONS: Record<ItemKind, LucideIcon> = {
   appliance: Refrigerator,
   finish: PaintRoller,
   document: FileText,
+  measurement: RulerDimensionLine,
 }
