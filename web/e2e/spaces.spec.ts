@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.ts'
 import { demo, demoCount, logIn, logInAsNewUser, spaceChip } from './helpers.ts'
 
 test('lists rooms and systems with record counts', async ({ page }) => {

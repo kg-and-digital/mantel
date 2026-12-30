@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.ts'
 import { formatShortDate, todayISO } from '../src/lib/format.ts'
 import { logInAsNewUser, spaceChip, startLog } from './helpers.ts'
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './test.ts'
 import { demo, logIn, logInAsNewUser } from './helpers.ts'
 
 test('measurements have their own tab, apart from what is here, with a search', async ({ page }) => {

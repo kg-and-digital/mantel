@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.ts'
 import { demo, logIn } from './helpers.ts'
 
 test('signed-out visitors are sent to log in', async ({ page }) => {

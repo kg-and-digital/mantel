@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.ts'
 import { makePdf, makePhoto } from './generate-files.ts'
 import { demo, logIn, logInAsNewUser, neighbour, spaceChip } from './helpers.ts'
 

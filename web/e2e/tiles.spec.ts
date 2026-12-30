@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.ts'
 import { demo, logIn, logInAsNewUser, spaceChip, startLog } from './helpers.ts'
 
 test('the picker offers four helper tiles', async ({ page }) => {

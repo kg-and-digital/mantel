@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.ts'
 import { cards, demo, demoSpend, logIn, neighbour } from './helpers.ts'
 
 test.beforeEach(async ({ page }) => {

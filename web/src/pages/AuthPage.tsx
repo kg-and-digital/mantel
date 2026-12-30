@@ -11,6 +11,8 @@ const MIN_PASSWORD = 8
 function describeError(err: unknown, mode: Mode): string {
   if (err instanceof ClientResponseError) {
     if (err.status === 0) return "We couldn't reach your logbook just now. Try again in a moment."
+    if (err.status === 429) return 'Too many attempts. Wait a minute and try again.'
+    if (err.status === 403 && mode === 'signup') return "New accounts aren't open at the moment."
     const data = err.response?.data ?? {}
     if (data.email?.code === 'validation_not_unique') {
       return 'An account already uses this email. Try logging in instead.'
