@@ -22,6 +22,14 @@ Creates `participant_001@example.test` ("Willow Cottage": 53 records over 3 year
 `participant_002@example.test` (a second household for isolation checks). Password for both: `mantel-demo-123`.
 Fixtures live in `web/e2e/fixtures.ts` so end-to-end tests can import the same data. Local PocketBase only.
 
+### Stress data
+```sh
+npm run seed:stress            # one synthetic household: 10,000 records over 20 years, 500 things, 2,000 files
+npm run measure                # times the main data requests for that household
+```
+Both default to `http://127.0.0.1:8090`; set `PB_URL` to use another local PocketBase. Sizes can be changed with
+`STRESS_ENTRIES`, `STRESS_THINGS`, `STRESS_MEASUREMENTS` and `STRESS_FILES`. Local PocketBase only.
+
 ## Checks
 First time only, for end-to-end tests: `cd web && npx playwright install chromium-headless-shell`.
 

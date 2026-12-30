@@ -307,3 +307,37 @@ describe('things (items)', () => {
     await expect(a.client.collection('attachments').getOne(att.id)).rejects.toMatchObject({ status: 404 })
   })
 })
+
+describe('totals and counts (views)', () => {
+  it('counts records per space and spend per year for the owner', async () => {
+    const counts = await a.client.collection('space_counts').getFullList()
+    expect(counts.find((c) => c.space === aSpaceId)).toMatchObject({ records: 1 })
+    const spend = await a.client.collection('spend_totals').getFullList()
+    expect(spend).toEqual([
+      expect.objectContaining({ space: aSpaceId, category: 'maintenance', year: 2026, pence: 9500, costed: 1 }),
+    ])
+  })
+
+  it('stay current without any refresh step', async () => {
+    const extra = await a.client.collection('entries').create({
+      house: a.house.id,
+      title: 'New Year job',
+      entry_date: '2026-12-31 00:00:00.000Z',
+      category: 'project',
+      cost: 0.1,
+    })
+    const spend = await a.client.collection('spend_totals').getFullList({ filter: 'category = "project"' })
+    expect(spend).toEqual([expect.objectContaining({ space: '', year: 2026, pence: 10 })])
+    await a.client.collection('entries').delete(extra.id)
+    expect(await a.client.collection('spend_totals').getFullList({ filter: 'category = "project"' })).toHaveLength(0)
+  })
+
+  it("never shows one household's totals to another, or to visitors", async () => {
+    for (const name of ['space_counts', 'spend_totals']) {
+        expect((await b.client.collection(name).getFullList()).every((r) => r.house === b.house.id)).toBe(true)
+      expect(await b.client.collection(name).getFullList({ filter: `house = "${a.house.id}"` })).toHaveLength(0)
+      expect(await new PocketBase(URL).collection(name).getFullList()).toHaveLength(0)
+      expect((await a.client.collection(name).getFullList()).length).toBeGreaterThan(0)
+    }
+  })
+})

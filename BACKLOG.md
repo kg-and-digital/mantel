@@ -16,6 +16,21 @@ Ideas and deferred work that came up while building the MVP. Larger planned feat
   - **Real visitor IPs:** in PocketBase, Settings → Application → trusted proxy headers, add `CF-Connecting-IP`, so logs and rate limits see visitors rather than Cloudflare.
 - **Move file storage to Cloudflare R2.** Uploads currently sit on PocketBase's local disk (`pb_data/storage`). R2 was preferred over S3 (no download fees, EU location option). Use one private bucket per environment, not per user: PocketBase uses a single bucket and enforces access itself. Configure through PocketBase's storage settings; no app code changes. Optionally send backups to R2 too.
 - **Smaller app download.** The main JavaScript bundle passed 500 KB before compression (about 130 KB compressed) in step B. Load the photo viewer only when it's opened, and split pages if it keeps growing.
+- **Large logbooks.** Counts and spend come from SQL views since 30-12-2026. Measured with `npm run seed:stress`
+  (10,000 records over 20 years) and `npm run measure` (local, median of 7 runs):
+
+  | Request | Before | Now |
+  |---|---|---|
+  | Space counts | 370 ms, 286 KB | 16 ms, 3 KB |
+  | Spend bar | 129 ms, 222 KB | 24 ms, 35 KB (7 ms filtered) |
+  | Timeline page of 50 | 48 ms, 35 KB | unchanged |
+  | Search "boiler", first 50 | 15 ms | unchanged |
+
+  Still to consider, only when measurements say so:
+  - **Load older records automatically** near the bottom of the timeline, keeping the button; add **jump to year**.
+  - **List virtualization** (TanStack Virtual). Trigger: a timeline with several hundred cards loaded feels slow on a
+    mid-range phone. Hard parts: cards of varying height, month headings, keeping the scroll position when coming back.
+  - **Full-text search** (SQLite FTS5) if notes grow long and `~` searches slow down.
 - **Server-side image optimisation.** Photos are resized in the browser to JPEG (2400px, 85%). If storage ever matters, re-encode stored originals to AVIF on the server and keep JPEG thumbnails. Browser-side WebP/AVIF was ruled out because iPhone Safari can't encode them.
 
 ## Accounts

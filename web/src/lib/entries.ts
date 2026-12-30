@@ -1,7 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pb } from './pb'
 import { entryFilter, type EntryFilters } from './filters'
-import { costTotals } from './timeline'
 import type { Category, DoneBy, Entry, EntryDetails, Space, SpaceType } from './types'
 
 const PAGE_SIZE = 50
@@ -58,7 +57,11 @@ export function useSaveEntry(id?: string) {
         ? pb.collection('entries').update<Entry>(id, data, { expand: 'space' })
         : pb.collection('entries').create<Entry>({ ...data, house }, { expand: 'space' })
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['entries'] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['entries'] }),
+        queryClient.invalidateQueries({ queryKey: ['totals'] }),
+      ]),
   })
 }
 
@@ -69,35 +72,10 @@ export function useDeleteEntry() {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: ['entries', 'one', id] })
       queryClient.removeQueries({ queryKey: ['attachments', id] })
-      return queryClient.invalidateQueries({ queryKey: ['entries'] }) // timeline, spend, counts
-    },
-  })
-}
-
-/** Spend totals (this year, all time) over entries with a logged cost. */
-export function useSpend(filters: EntryFilters = {}) {
-  return useQuery({
-    queryKey: ['entries', 'spend', filters],
-    queryFn: async () => {
-      const base = entryFilter(filters)
-      const rows = await pb.collection('entries').getFullList<Pick<Entry, 'cost' | 'entry_date'>>({
-        fields: 'cost,entry_date',
-        filter: base ? `(${base}) && cost > 0` : 'cost > 0',
-      })
-      return { count: rows.length, ...costTotals(rows, new Date().getFullYear()) }
-    },
-  })
-}
-
-/** Number of entries per space id ('' = whole house). */
-export function useSpaceCounts() {
-  return useQuery({
-    queryKey: ['entries', 'spaceCounts'],
-    queryFn: async () => {
-      const rows = await pb.collection('entries').getFullList<Pick<Entry, 'space'>>({ fields: 'space' })
-      const counts = new Map<string, number>()
-      for (const { space } of rows) counts.set(space, (counts.get(space) ?? 0) + 1)
-      return counts
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['entries'] }),
+        queryClient.invalidateQueries({ queryKey: ['totals'] }), // spend and counts
+      ])
     },
   })
 }

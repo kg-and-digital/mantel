@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
-import { useSpend } from '../lib/entries'
+import { useSpend } from '../lib/totals'
 import type { EntryFilters } from '../lib/filters'
 import { formatCost } from '../lib/format'
 

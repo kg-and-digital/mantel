@@ -30,11 +30,11 @@ export function cards(page: Page) {
   return page.locator('main ol > li')
 }
 
-/** Expected spend figures for the demo household, from the fixtures. */
-export function demoSpend(today = new Date()) {
+/** Expected spend figures for the demo household (optionally some of its records), from the fixtures. */
+export function demoSpend(today = new Date(), include: (e: (typeof demo.entries)[number]) => boolean = () => true) {
   let all = 0
   let year = 0
-  for (const e of demo.entries) {
+  for (const e of demo.entries.filter(include)) {
     const pence = Math.round((e.cost ?? 0) * 100)
     all += pence
     if (fixtureDate(e, today).startsWith(`${today.getFullYear()}-`)) year += pence

@@ -61,3 +61,21 @@ test('filters by category and space, and keeps filters on reload', async ({ page
   await page.getByLabel('Filter by space').selectOption({ label: 'Garden' })
   await expect(cards(page)).toHaveCount(demo.entries.filter((e) => e.space === 'Garden').length)
 })
+
+test('spend follows the category, space and search filters', async ({ page }) => {
+  const summary = page.locator('dl').filter({ hasText: 'This year' })
+  const expectSpend = async (include: Parameters<typeof demoSpend>[1]) => {
+    const { thisYear, allTime } = demoSpend(new Date(), include)
+    await expect(summary).toContainText(thisYear)
+    await expect(summary).toContainText(allTime)
+  }
+
+  await page.getByRole('button', { name: 'Project', exact: true }).click()
+  await expectSpend((e) => e.category === 'project')
+  await page.getByRole('button', { name: 'All', exact: true }).click()
+  await page.getByLabel('Filter by space').selectOption({ label: 'Kitchen' })
+  await expectSpend((e) => e.space === 'Kitchen')
+  await page.getByLabel('Search your logbook').fill('Brightwire') // contractor search: added up record by record
+  await page.getByLabel('Filter by space').selectOption({ label: 'Any space' })
+  await expectSpend((e) => e.contractor === 'Brightwire Electrical')
+})

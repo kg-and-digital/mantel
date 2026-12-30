@@ -35,6 +35,9 @@ test('log, view, edit and delete a record', async ({ page }) => {
   // It's on the timeline
   await page.getByRole('link', { name: 'Timeline' }).first().click()
   await expect(page.getByRole('link', { name: /Kitchen extractor fan replaced/ })).toBeVisible()
+  // Spend totals refresh after a save (the empty timeline was seen, and cached, at sign-up)
+  const spend = page.locator('dl').filter({ hasText: 'This year' })
+  await expect(spend).toContainText('£1,250.50')
   await page.getByRole('link', { name: /Kitchen extractor fan replaced/ }).click()
 
   // Delete
@@ -43,6 +46,7 @@ test('log, view, edit and delete a record', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove record' }).click()
   await expect(page.getByRole('status')).toContainText('Record removed')
   await expect(page.getByText('Your house record starts here.')).toBeVisible()
+  await expect(spend).toHaveCount(0)
 })
 
 test('invalid costs are explained', async ({ page }) => {

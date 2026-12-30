@@ -13,6 +13,8 @@
     "preview": "vite preview",
     "icons": "pwa-assets-generator",
     "seed": "node scripts/seed.ts",
+    "seed:stress": "node scripts/seed-stress.ts",
+    "measure": "node scripts/measure.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

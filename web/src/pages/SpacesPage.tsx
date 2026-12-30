@@ -3,23 +3,19 @@ import { Fragment, useState } from 'react'
 import { Link } from 'react-router'
 import { SpaceForm } from '../components/SpaceForm'
 import { countLabel } from '../lib/counts'
-import { useSpaceCounts, useSpaces } from '../lib/entries'
-import { useItemCounts } from '../lib/items'
+import { useSpaces } from '../lib/entries'
+import { useSpaceCounts } from '../lib/totals'
 import { useToast } from '../lib/toast'
 import type { Space } from '../lib/types'
 
 export function SpacesPage() {
   const spaces = useSpaces()
   const counts = useSpaceCounts()
-  const thingCounts = useItemCounts()
-  const label = (id: string) =>
-    counts.data && thingCounts.data
-      ? countLabel(
-          counts.data.get(id) ?? 0,
-          thingCounts.data.things.get(id) ?? 0,
-          thingCounts.data.measurements.get(id) ?? 0,
-        )
-      : '\u00a0'
+  const label = (id: string) => {
+    if (!counts.data) return '\u00a0'
+    const c = counts.data.get(id)
+    return countLabel(c?.records ?? 0, c?.things ?? 0, c?.measurements ?? 0)
+  }
   const toast = useToast()
   const [adding, setAdding] = useState(false)
 

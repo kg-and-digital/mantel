@@ -19,23 +19,6 @@ export function useItem(id: string | undefined) {
   })
 }
 
-/** Number of things and of measurements per space id ('' = whole house). */
-export function useItemCounts() {
-  return useQuery({
-    queryKey: ['items', 'counts'],
-    queryFn: async () => {
-      const rows = await pb.collection('items').getFullList<Pick<Item, 'space' | 'kind'>>({ fields: 'space,kind' })
-      const things = new Map<string, number>()
-      const measurements = new Map<string, number>()
-      for (const { space, kind } of rows) {
-        const counts = kind === 'measurement' ? measurements : things
-        counts.set(space, (counts.get(space) ?? 0) + 1)
-      }
-      return { things, measurements }
-    },
-  })
-}
-
 export interface ItemInput {
   house: string
   space: string
@@ -52,7 +35,11 @@ export function useSaveItem(id?: string) {
       id
         ? pb.collection('items').update<Item>(id, input, { expand: 'space' })
         : pb.collection('items').create<Item>({ ...input, house }, { expand: 'space' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['items'] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['items'] }),
+        queryClient.invalidateQueries({ queryKey: ['totals'] }),
+      ]),
   })
 }
 
@@ -63,7 +50,10 @@ export function useDeleteItem() {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: ['items', 'one', id] })
       queryClient.removeQueries({ queryKey: ['attachments', 'item', id] })
-      return queryClient.invalidateQueries({ queryKey: ['items'] })
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['items'] }),
+        queryClient.invalidateQueries({ queryKey: ['totals'] }),
+      ])
     },
   })
 }
