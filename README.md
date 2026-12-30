@@ -30,6 +30,25 @@ npm run measure                # times the main data requests for that household
 Both default to `http://127.0.0.1:8090`; set `PB_URL` to use another local PocketBase. Sizes can be changed with
 `STRESS_ENTRIES`, `STRESS_THINGS`, `STRESS_MEASUREMENTS` and `STRESS_FILES`. Local PocketBase only.
 
+## Deploy (Railway)
+The `Dockerfile` builds the app and runs PocketBase, which serves the app, the API and the files from one
+container. `railway.json` sets one replica and a health check on `/api/health`.
+
+1. **Volume:** add a volume to the service, mounted at **`/pb_data`**. Without it, every deploy starts empty.
+2. **Variables:**
+   - `PB_ENCRYPTION_KEY`: 32 random characters (e.g. `openssl rand -hex 16`). Encrypts stored settings. Set it
+     before the first start and keep it safe: it can't be changed later without the old one.
+   - `MANTEL_TRUSTED_PROXY_HEADERS=X-Real-IP`: so rate limits see each visitor, not Railway's proxy.
+     Behind Cloudflare, use `CF-Connecting-IP`.
+   - `MANTEL_SIGNUPS=closed`: optional; refuses new sign-ups (a superuser can still add accounts).
+3. **Domain:** Settings → Networking → Generate domain (or add your own).
+4. **First admin:** with no superuser yet, PocketBase writes a one-time setup link to the deploy logs
+   (`…/_/#/pbinstal/…`). Open it to create the admin account. Or, in a Railway shell:
+   `/pb/pocketbase superuser upsert EMAIL PASSWORD --dir=/pb_data`.
+5. **Backups:** PocketBase dashboard → Settings → Backups (schedule them; R2 or S3 storage is in the backlog).
+
+Keep one replica: SQLite can't be shared between instances. See BACKLOG.md for what's left before going live.
+
 ## Checks
 First time only, for end-to-end tests: `cd web && npx playwright install chromium-headless-shell`.
 

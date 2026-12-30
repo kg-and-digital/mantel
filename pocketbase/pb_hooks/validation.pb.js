@@ -87,5 +87,21 @@ onBootstrap((e) => {
     { label: "users:create", audience: "", duration: 3600, maxRequests: 10 }, // sign-ups
     { label: "/api/", audience: "", duration: 10, maxRequests: 300 }, // everything else, generously
   ];
+  // Behind a proxy every visitor arrives from the proxy's address, so they would share one allowance.
+  // Name the header carrying the real address, e.g. "X-Real-IP" on Railway, "CF-Connecting-IP" behind Cloudflare.
+  const proxyHeaders = ($os.getenv("MANTEL_TRUSTED_PROXY_HEADERS") || "")
+    .split(",")
+    .map((h) => h.trim())
+    .filter((h) => h);
+  if (proxyHeaders.length > 0) settings.trustedProxy.headers = proxyHeaders;
   e.app.save(settings);
 });
+
+// Sign-ups can be closed (MANTEL_SIGNUPS=closed), e.g. while a deployment is for you alone.
+// Accounts can still be created by a superuser in the dashboard.
+onRecordCreateRequest((e) => {
+  if ($os.getenv("MANTEL_SIGNUPS") === "closed" && !e.hasSuperuserAuth()) {
+    throw new ForbiddenError("Sign-ups are closed.");
+  }
+  e.next();
+}, "users");

@@ -1,0 +1,13 @@
+# Keep the build context small and free of local data and secrets.
+.git
+**/node_modules
+**/.DS_Store
+**/*.log
+.env*
+pocketbase/pocketbase
+pocketbase/pb_data
+pocketbase/pb_public
+web/.e2e-tmp
+web/test-results
+web/playwright-report
+foundations
