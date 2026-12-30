@@ -1,6 +1,8 @@
 // Measurements: a kind of thing (lib/things.ts) whose details are sizes.
 // Stored as { width?, height?, depth? | length?, unit } in the unit entered; never converted.
 
+import { LIMITS } from './limits'
+
 export type Unit = 'cm' | 'mm' | 'm' | 'in'
 export type Third = 'depth' | 'length'
 
@@ -47,9 +49,9 @@ export function measurementDetails(dims: Dimensions) {
     const v = raw.replace(/[,\s]/g, '')
     if (!v) continue
     const n = Number(v)
-    if (!/^\d*\.?\d+$/.test(v) || !(n > 0)) {
-      return { error: 'Enter sizes as numbers, like 184 or 60.5.', field: key === dims.thirdKind ? 'third' : key }
-    }
+    const field = key === dims.thirdKind ? 'third' : key
+    if (!/^\d*\.?\d+$/.test(v) || !(n > 0)) return { error: 'Enter sizes as numbers, like 184 or 60.5.', field }
+    if (n > LIMITS.maxSize) return { error: 'Sizes go up to 100,000. Check the number and unit.', field }
     details[key] = n
   }
   if (Object.keys(details).length === 0) return { error: 'Add at least one size.', field: 'width' }

@@ -1,8 +1,9 @@
+import { LIMITS } from './limits'
 import type { Attachment } from './types'
 
 // Must match the attachments.file field in pocketbase/pb_migrations.
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
-export const MAX_FILE_SIZE = 20 * 1024 * 1024
+export const MAX_FILE_SIZE = LIMITS.fileBytes
 
 // What the picker offers: HEIC/HEIF too, since they are converted to JPEG where the browser can.
 export const PICKER_ACCEPT = [...ACCEPTED_TYPES, "image/heic", "image/heif"].join(",")
@@ -22,6 +23,6 @@ export function fileKind(mime: string): Attachment['file_type'] {
 /** A calm reason this file can't be added, or null if it's fine. */
 export function checkFile(file: { type: string; size: number }): string | null {
   if (!ACCEPTED_TYPES.includes(file.type)) return "This file type can't be added. Use JPG, PNG, WebP or PDF."
-  if (file.size > MAX_FILE_SIZE) return 'This file is over 20 MB. Try a smaller copy.'
+  if (file.size > MAX_FILE_SIZE) return 'This file is over 10 MB. Try a smaller copy.'
   return null
 }

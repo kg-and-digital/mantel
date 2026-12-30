@@ -39,9 +39,10 @@ export function useFileChanges() {
     })
   }
 
-  /** Delete removed files, then upload new ones one at a time. Returns how many failed. */
-  async function apply(owner: { entry: string } | { item: string }) {
+  /** Delete removed files, then upload new ones one at a time. Says how many failed, and if space ran out. */
+  async function apply(owner: { entry: string } | { item: string }): Promise<FileOutcome> {
     let failed = 0
+    let full = false
     for (const id of removed) {
       try {
         await deleteAttachment(id)
@@ -53,12 +54,13 @@ export function useFileChanges() {
       setProgress(`Adding files ${i + 1} of ${pending.length}...`)
       try {
         await uploadAttachment(owner, file)
-      } catch {
+      } catch (err) {
         failed++
+        if (isStorageFull(err)) full = true
       }
     }
     setProgress(null)
-    return failed
+    return { failed, full }
   }
 
   return {
@@ -76,6 +78,20 @@ export function useFileChanges() {
 }
 
 /** "· 1 file needs another try", or '' when every file went through. */
-export function failedFilesNote(failed: number) {
+export interface FileOutcome {
+  failed: number
+  /** The house's file allowance ran out (the server refused with "storage_full"). */
+  full: boolean
+}
+
+/** The server's refusal when a house has used its file allowance (pb_hooks/validation.pb.js). */
+function isStorageFull(err: unknown) {
+  const data = (err as { response?: { data?: { file?: { code?: string } } } })?.response?.data
+  return data?.file?.code === 'storage_full'
+}
+
+export function failedFilesNote({ failed, full }: FileOutcome) {
+  const notAdded = failed === 1 ? "1 file wasn't" : `${failed} files weren't`
+  if (full) return ` · Your logbook's 2 GB of file space is full, so ${notAdded} added`
   return failed === 1 ? ' · 1 file needs another try' : failed > 1 ? ` · ${failed} files need another try` : ''
 }

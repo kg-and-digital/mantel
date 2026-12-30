@@ -13,6 +13,7 @@ import { useSpaces } from '../lib/entries'
 import { useHouse } from '../lib/house'
 import { THING_ICONS } from '../lib/icons'
 import { useItem, useSaveItem } from '../lib/items'
+import { LIMITS } from '../lib/limits'
 import { dimensionsFrom, measurementDetails } from '../lib/measurements'
 import { formValues, itemDetails, thingKind, visibleFields, type ThingField } from '../lib/things'
 import { useToast } from '../lib/toast'
@@ -195,6 +196,7 @@ function ItemForm({ item }: { item?: Item }) {
             <textarea
               id="notes"
               rows={4}
+              maxLength={LIMITS.notes}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className={`${inputClass} leading-relaxed`}
@@ -247,6 +249,8 @@ function Field({ field, value, error, onChange }: { field: ThingField; value: st
         <input
           id={id}
           type={field.type === 'date' ? 'date' : 'text'}
+          min={field.type === 'date' ? LIMITS.earliestDate : undefined}
+          max={field.type === 'date' ? LIMITS.latestDetailDate : undefined}
           inputMode={field.type === 'money' ? 'decimal' : undefined}
           placeholder={field.type === 'money' ? '0.00' : undefined}
           value={value}

@@ -3,14 +3,14 @@ import { checkFile, fileKind } from './files'
 import { formatFileSize } from './format'
 
 describe('checkFile', () => {
-  it('accepts photos and PDFs up to 20 MB', () => {
+  it('accepts photos and PDFs up to 10 MB', () => {
     expect(checkFile({ type: 'image/jpeg', size: 3_000_000 })).toBeNull()
-    expect(checkFile({ type: 'application/pdf', size: 20 * 1024 * 1024 })).toBeNull()
+    expect(checkFile({ type: 'application/pdf', size: 10 * 1024 * 1024 })).toBeNull()
   })
 
   it('explains unsupported types and oversized files', () => {
     expect(checkFile({ type: 'image/heic', size: 10 })).toMatch(/JPG, PNG, WebP or PDF/)
-    expect(checkFile({ type: 'image/png', size: 20 * 1024 * 1024 + 1 })).toMatch(/over 20 MB/)
+    expect(checkFile({ type: 'image/png', size: 10 * 1024 * 1024 + 1 })).toMatch(/over 10 MB/)
   })
 })
 

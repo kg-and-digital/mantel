@@ -5,6 +5,9 @@ describe('dates', () => {
   it('formats archival stamps with padded day and upper-case month', () => {
     expect(formatStamp('2026-10-14 00:00:00.000Z')).toBe('14 OCT 2026')
     expect(formatStamp('2026-01-04')).toBe('04 JAN 2026')
+    // Bad stored data is shown as it is, rather than breaking the page.
+    expect(formatStamp('banana')).toBe('banana')
+    expect(formatShortDate('2026-13-01')).toBe('2026-13-01')
   })
 
   it('formats short dates for prose', () => {

@@ -11,6 +11,7 @@ import { useAttachments } from '../lib/attachments'
 import { categoryInfo } from '../lib/categories'
 import { useEntry, useSaveEntry } from '../lib/entries'
 import { formatShortDate, fromPbDate, parseCost, toPbDate, todayISO } from '../lib/format'
+import { LIMITS, detailDateProblem, latestRecordDate, recordDateProblem } from '../lib/limits'
 import { useHouse } from '../lib/house'
 import { TILE_ICONS } from '../lib/icons'
 import { CATEGORY_FIELDS, tileById, tileForEntry, tileValues, type TileField, type TileId } from '../lib/tiles'
@@ -110,8 +111,14 @@ function EntryForm({ entry }: { entry?: Entry }) {
     const next: Record<string, string> = {}
     if (!title.trim()) next.title = "Give this record a short title so it's easy to find later."
     if (!date) next.date = 'Add the date this happened.'
+    else if (recordDateProblem(date)) next.date = recordDateProblem(date)
     if (CATEGORY_FIELDS[tile.category].includes('cost') && Number.isNaN(parsedCost)) {
       next.cost = 'Enter the cost as a number, like 450 or 450.00.'
+    } else if (parsedCost !== null && parsedCost > LIMITS.maxCost) {
+      next.cost = 'Costs go up to £10,000,000. Check the amount.'
+    }
+    if (has('guarantee') && guaranteeUntil && detailDateProblem(guaranteeUntil)) {
+      next.guarantee = detailDateProblem(guaranteeUntil)
     }
     setErrors(next)
     if (Object.keys(next).length > 0 || !house.data) return
@@ -214,6 +221,8 @@ function EntryForm({ entry }: { entry?: Entry }) {
           <input
             id="date"
             type="date"
+            min={LIMITS.earliestDate}
+            max={latestRecordDate()}
             value={date}
             onChange={(e) => setDate(e.target.value)}
             aria-invalid={!!errors.date}
@@ -313,10 +322,15 @@ function EntryForm({ entry }: { entry?: Entry }) {
               <input
                 id="guarantee"
                 type="date"
+                min={LIMITS.earliestDate}
+                max={LIMITS.latestDetailDate}
                 value={guaranteeUntil}
                 onChange={(e) => setGuaranteeUntil(e.target.value)}
+                aria-invalid={!!errors.guarantee}
+                aria-describedby={errors.guarantee ? 'guarantee-error' : undefined}
                 className={`${inputClass} font-mono text-sm tabular-nums sm:max-w-60`}
               />
+              <FieldError id="guarantee-error" message={errors.guarantee} />
             </div>
           )}
 
@@ -327,6 +341,7 @@ function EntryForm({ entry }: { entry?: Entry }) {
             <textarea
               id="notes"
               rows={5}
+              maxLength={LIMITS.notes}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               aria-describedby="notes-help"

@@ -33,6 +33,21 @@ Ideas and deferred work that came up while building the MVP. Larger planned feat
   - **Full-text search** (SQLite FTS5) if notes grow long and `~` searches slow down.
 - **Server-side image optimisation.** Photos are resized in the browser to JPEG (2400px, 85%). If storage ever matters, re-encode stored originals to AVIF on the server and keep JPEG thumbnails. Browser-side WebP/AVIF was ruled out because iPhone Safari can't encode them.
 
+## Before going live (security)
+
+From the validation review on 30-12-2026. Already in place: access rules, server-side checks on every field and
+`details`, 10 MB per file, 2 GB per house, 1900 to a year ahead for record dates, and rate limits (on outside `--dev`).
+- **Sign-up:** decide between invite-only, closed sign-up, or open sign-up with the 2 GB limit per house. Open
+  sign-up lets anyone create many accounts, each with 2 GB.
+- **Show file space used**, e.g. "1.2 GB of 2 GB" near uploads, and warn at about 80 %.
+- **Security headers:** a Content-Security-Policy, `X-Content-Type-Options: nosniff` and `frame-ancestors 'none'`,
+  from a PocketBase hook or a Cloudflare rule.
+- **Admin dashboard (`/_/`):** put it behind Cloudflare Access, or allow only known IPs, and turn on MFA for superusers.
+- **Rate limits behind Cloudflare:** trust `CF-Connecting-IP` (see Infrastructure), or every visitor shares
+  Cloudflare's IPs and they rate-limit each other.
+- **Email verification and password reset** (needs SMTP).
+- **Independent security check** before real households' data goes in.
+
 ## Accounts
 
 - **Google sign-in.** Needs the deployed https address.

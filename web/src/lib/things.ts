@@ -3,6 +3,7 @@
 // values live in items.details, so no database migration is needed.
 
 import { formatCost, formatStamp } from './format'
+import { LIMITS, detailDateProblem } from './limits'
 import { dimensionFacts, formatDimensions } from './measurements'
 import type { Item, ItemKind } from './types'
 
@@ -141,7 +142,10 @@ export function itemDetails(kind: ThingKind, values: Record<string, string>) {
       if (!/^\d+(\.\d{1,2})?$/.test(v.replace(/[£,\s]/g, '')) || Number.isNaN(n)) {
         return { error: `Enter the ${f.label.toLowerCase()} as a number, like 450 or 450.00.`, field: f.key }
       }
+      if (n > LIMITS.maxCost) return { error: 'Prices go up to £10,000,000. Check the amount.', field: f.key }
       details[f.key] = n
+    } else if (f.type === 'date' && detailDateProblem(v)) {
+      return { error: detailDateProblem(v), field: f.key }
     } else {
       details[f.key] = v
     }

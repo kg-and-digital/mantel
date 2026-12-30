@@ -1,0 +1,91 @@
+/// <reference path="../pb_data/types.d.ts" />
+
+// Checks that hold however a record arrives (the app, a script, or someone calling the API directly).
+// Limits live in limits.js. Each throws a 400 naming the field; nothing is saved.
+
+// Records: date range, cost ceiling, and the shape of details.
+onRecordValidate((e) => {
+  const { LIMITS, checkDetails, isDateBetween, daysFromToday } = require(`${__hooks}/limits.js`);
+  const date = e.record.getString("entry_date").slice(0, 10);
+  if (!isDateBetween(date, LIMITS.earliestDate, daysFromToday(LIMITS.recordDaysAhead))) {
+    throw new ValidationError("entry_date", "Use a date from 1900 up to a year from today.");
+  }
+  if (e.record.getFloat("cost") > LIMITS.maxCost) {
+    throw new ValidationError("cost", `Costs go up to £${LIMITS.maxCost}.`);
+  }
+  const problem = checkDetails("entry", JSON.parse(e.record.getString("details") || "null"));
+  if (problem) throw new ValidationError("details", problem);
+  e.next();
+}, "entries");
+
+// Things: the shape of details for their kind; a measurement needs at least one size.
+onRecordValidate((e) => {
+  const { checkDetails } = require(`${__hooks}/limits.js`);
+  const details = JSON.parse(e.record.getString("details") || "null");
+  const kind = e.record.get("kind");
+  const problem = checkDetails(kind, details);
+  if (problem) throw new ValidationError("details", problem);
+  if (kind === "measurement") {
+    const sizes = ["width", "height", "depth", "length"].filter((k) => details && details[k] !== undefined);
+    if (sizes.length === 0) throw new ValidationError("details", "A measurement needs at least one size.");
+  }
+  e.next();
+}, "items");
+
+// Uploads: size and type from the file itself (not what the browser says), and the house's file allowance.
+onRecordCreateRequest((e) => {
+  const { LIMITS } = require(`${__hooks}/limits.js`);
+  const file = e.record.getUnsavedFiles("file")[0];
+  if (file) {
+    if (file.size > LIMITS.fileBytes) {
+      throw new BadRequestError("This file is over 10 MB.", { file: new ValidationError("file_too_big", "Files go up to 10 MB.") });
+    }
+    e.record.set("file_size", file.size);
+    e.record.set("file_type", /\.pdf$/i.test(file.originalName) ? "pdf" : "image");
+
+    // Which house is this for? Unknown or foreign owners are left for the access rules to refuse.
+    let house = "";
+    try {
+      const entry = e.record.getString("entry");
+      const item = e.record.getString("item");
+      house = entry ? e.app.findRecordById("entries", entry).get("house") : item ? e.app.findRecordById("items", item).get("house") : "";
+    } catch (_) {
+      house = "";
+    }
+    if (house) {
+      const row = new DynamicModel({ used: 0 });
+      e.app
+        .db()
+        .newQuery(
+          `SELECT COALESCE(SUM(a.file_size), 0) AS used
+           FROM attachments a
+           LEFT JOIN entries en ON en.id = a.entry
+           LEFT JOIN items it ON it.id = a.item
+           WHERE COALESCE(en.house, it.house) = {:house}`,
+        )
+        .bind({ house: house })
+        .one(row);
+      if (row.used + file.size > LIMITS.accountBytes) {
+        throw new BadRequestError("This logbook has used its 2 GB of file space.", {
+          file: new ValidationError("storage_full", "This logbook has used its 2 GB of file space."),
+        });
+      }
+    }
+  }
+  e.next();
+}, "attachments");
+
+// Rate limits, set from code on every start: on in production, off with --dev (local development and
+// the end-to-end tests, which sign in far faster than any person). Keyed by visitor IP; behind
+// Cloudflare, trust CF-Connecting-IP (see BACKLOG.md) or every visitor shares Cloudflare's IPs.
+onBootstrap((e) => {
+  e.next();
+  const settings = e.app.settings();
+  settings.rateLimits.enabled = !e.app.isDev();
+  settings.rateLimits.rules = [
+    { label: "*:authWithPassword", audience: "", duration: 60, maxRequests: 10 }, // password guessing
+    { label: "users:create", audience: "", duration: 3600, maxRequests: 10 }, // sign-ups
+    { label: "/api/", audience: "", duration: 10, maxRequests: 300 }, // everything else, generously
+  ];
+  e.app.save(settings);
+});

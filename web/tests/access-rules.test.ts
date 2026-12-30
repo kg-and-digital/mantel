@@ -49,6 +49,8 @@ let aSpaceId: string
 let aEntryId: string
 let aAttachment: { id: string; file: string }
 
+const ALLOWANCE = 300_000
+
 beforeAll(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'mantel-pb-'))
   // An admin account must exist, or PocketBase opens its first-run page in the browser.
@@ -69,7 +71,8 @@ beforeAll(async () => {
       `--migrationsDir=${join(PB_DIR, 'pb_migrations')}`,
       `--hooksDir=${join(PB_DIR, 'pb_hooks')}`,
     ],
-    { stdio: 'ignore' },
+    // A tiny file allowance so the 2 GB limit can be tested with small files.
+    { stdio: 'ignore', env: { ...process.env, MANTEL_ACCOUNT_BYTES: String(ALLOWANCE) } },
   )
   await waitForHealth()
 
@@ -339,5 +342,126 @@ describe('totals and counts (views)', () => {
       expect(await new PocketBase(URL).collection(name).getFullList()).toHaveLength(0)
       expect((await a.client.collection(name).getFullList()).length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('server-side checks (direct API calls)', () => {
+  const entry = (extra: Record<string, unknown>) =>
+    a.client.collection('entries').create({
+      house: a.house.id,
+      title: 'Check',
+      entry_date: '2026-10-14 00:00:00.000Z',
+      category: 'maintenance',
+      ...extra,
+    })
+  const thing = (kind: string, details: unknown) =>
+    a.client.collection('items').create({ house: a.house.id, space: aSpaceId, kind, name: 'Check', details })
+  const refused = { status: 400 }
+
+  it('keeps record dates between 1900 and a year ahead', async () => {
+    await expect(entry({ entry_date: '0026-10-14 00:00:00.000Z' })).rejects.toMatchObject(refused)
+    await expect(entry({ entry_date: '1899-12-31 00:00:00.000Z' })).rejects.toMatchObject(refused)
+    const twoYears = new Date(Date.now() + 2 * 366 * 86_400_000).toISOString().slice(0, 10)
+    await expect(entry({ entry_date: `${twoYears} 00:00:00.000Z` })).rejects.toMatchObject(refused)
+    const old = await entry({ entry_date: '1900-01-01 00:00:00.000Z' })
+    await a.client.collection('entries').delete(old.id)
+  })
+
+  it('caps costs and checks record details', async () => {
+    await expect(entry({ cost: 10_000_000.01 })).rejects.toMatchObject(refused)
+    await expect(entry({ details: { guarantee_until: 'banana' } })).rejects.toMatchObject(refused)
+    await expect(entry({ details: { guarantee_until: '2026-02-30' } })).rejects.toMatchObject(refused)
+    await expect(entry({ details: { script: '<script>alert(1)</script>' } })).rejects.toMatchObject(refused)
+    await expect(entry({ details: ['not', 'an', 'object'] })).rejects.toMatchObject(refused)
+    const ok = await entry({ cost: 10_000_000, details: { guarantee_until: '2051-10-14' } })
+    await a.client.collection('entries').delete(ok.id)
+  })
+
+  it("checks each kind of thing's details", async () => {
+    await expect(thing('appliance', { price: -1 })).rejects.toMatchObject(refused)
+    await expect(thing('appliance', { make: 'x'.repeat(201) })).rejects.toMatchObject(refused)
+    await expect(thing('appliance', { make: 42 })).rejects.toMatchObject(refused)
+    await expect(thing('finish', { material: 'lava' })).rejects.toMatchObject(refused)
+    await expect(thing('document', { expires_on: '2101-01-01' })).rejects.toMatchObject(refused)
+    await expect(thing('measurement', { unit: 'cm' })).rejects.toMatchObject(refused) // no size
+    await expect(thing('measurement', { width: 0, unit: 'cm' })).rejects.toMatchObject(refused)
+    await expect(thing('measurement', { width: 100_001, unit: 'cm' })).rejects.toMatchObject(refused)
+    await expect(thing('measurement', { width: 60, unit: 'furlong' })).rejects.toMatchObject(refused)
+    const ok = await thing('appliance', { make: 'Example', price: 450.5, warranty_until: '2031-03-03' })
+    await a.client.collection('items').delete(ok.id)
+  })
+
+  it('takes file size and type from the file itself, and attachments cannot be edited', async () => {
+    const form = new FormData()
+    form.append('entry', aEntryId)
+    form.append('file_name', 'pixel.png')
+    form.append('file_type', 'pdf') // wrong on purpose
+    form.append('file_size', '1') // wrong on purpose
+    form.append('file', new Blob([PNG], { type: 'image/png' }), 'pixel.png')
+    const att = await a.client.collection('attachments').create(form)
+    expect(att).toMatchObject({ file_type: 'image', file_size: PNG.length })
+    await expect(a.client.collection('attachments').update(att.id, { file_size: 1 })).rejects.toThrow()
+    await a.client.collection('attachments').delete(att.id)
+  })
+
+  it('refuses files over 10 MB', async () => {
+    const form = new FormData()
+    form.append('entry', aEntryId)
+    form.append('file_name', 'big.pdf')
+    form.append('file_type', 'pdf')
+    const big = new Uint8Array(10 * 1024 * 1024 + 1)
+    big.set(new TextEncoder().encode('%PDF-1.4\n'))
+    form.append('file', new Blob([big], { type: 'application/pdf' }), 'big.pdf')
+    await expect(a.client.collection('attachments').create(form)).rejects.toMatchObject(refused)
+  })
+
+  it("stops uploads once a house's file allowance is used, without affecting other houses", async () => {
+    const upload = (client: PocketBase, entryId: string, bytes: number) => {
+      const body = new Uint8Array(bytes)
+      body.set(new TextEncoder().encode('%PDF-1.4\n'))
+      const form = new FormData()
+      form.append('entry', entryId)
+      form.append('file_name', 'filler.pdf')
+      form.append('file_type', 'pdf')
+      form.append('file', new Blob([body], { type: 'application/pdf' }), 'filler.pdf')
+      return client.collection('attachments').create(form)
+    }
+    const first = await upload(a.client, aEntryId, ALLOWANCE / 2)
+    await expect(upload(a.client, aEntryId, ALLOWANCE / 2)).rejects.toMatchObject({
+      status: 400,
+      message: 'This logbook has used its 2 GB of file space.',
+    })
+    const bEntry = await b.client.collection('entries').create({
+      house: b.house.id,
+      title: 'B entry',
+      entry_date: '2026-10-14 00:00:00.000Z',
+      category: 'note',
+    })
+    await expect(upload(b.client, bEntry.id, ALLOWANCE / 2)).resolves.toBeTruthy()
+    // Removing files frees the space again.
+    await a.client.collection('attachments').delete(first.id)
+    await expect(upload(a.client, aEntryId, ALLOWANCE / 2)).resolves.toBeTruthy()
+  })
+})
+
+// Last: it uses up this machine's sign-in allowance for a minute.
+describe('rate limits (on outside --dev)', () => {
+  it('slows down password guessing', async () => {
+    const guesser = new PocketBase(URL)
+    const statuses: number[] = []
+    for (let i = 0; i < 12; i++) {
+      const res = await guesser
+        .collection('users')
+        .authWithPassword('participant_001@example.test', `wrong-${i}`)
+        .then(() => 200)
+        .catch((err) => err.status as number)
+      statuses.push(res)
+    }
+    // At most 10 sign-in attempts a minute (earlier sign-ins in this run count too), then refused.
+    const firstRefused = statuses.indexOf(429)
+    expect(firstRefused).toBeGreaterThan(0)
+    expect(firstRefused).toBeLessThanOrEqual(10)
+    expect(statuses.slice(0, firstRefused).every((s) => s === 400)).toBe(true)
+    expect(statuses.slice(firstRefused).every((s) => s === 429)).toBe(true)
   })
 })

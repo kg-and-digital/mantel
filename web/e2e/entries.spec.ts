@@ -57,3 +57,17 @@ test('invalid costs are explained', async ({ page }) => {
   await page.getByRole('button', { name: 'Save record' }).click()
   await expect(page.getByText('Enter the cost as a number, like 450 or 450.00.')).toBeVisible()
 })
+
+test('out-of-range costs and dates are explained', async ({ page }) => {
+  await logInAsNewUser(page)
+  await startLog(page, 'Routine maintenance')
+  await page.getByLabel('Title').fill('Something')
+  await page.getByLabel('Cost (optional)').fill('£20,000,000')
+  await page.getByLabel('Date').fill('1850-06-01')
+  await page.getByLabel('Guarantee until').fill('2150-01-01')
+  await page.getByRole('button', { name: 'Save record' }).click()
+  await expect(page.getByText('Costs go up to £10,000,000. Check the amount.')).toBeVisible()
+  await expect(page.getByText('Use a date from 1900 up to a year from today.')).toBeVisible()
+  await expect(page.getByText('Use a date between 1900 and 2100.')).toBeVisible()
+  await expect(page).toHaveURL(/\/entries\/new/) // nothing saved
+})

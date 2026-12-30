@@ -42,6 +42,7 @@ const pocketbase = spawn(
   join(pbDir, 'pocketbase'),
   [
     'serve',
+    '--dev', // rate limits off: the tests sign in far faster than any person
     `--http=127.0.0.1:${E2E_PORT}`,
     `--dir=${join(tmp, 'data')}`,
     `--publicDir=${join(tmp, 'public')}`,

@@ -45,6 +45,12 @@ describe('itemDetails', () => {
     })
   })
 
+  it('refuses prices over £10,000,000 and dates outside 1900 to 2100', () => {
+    expect(itemDetails(appliance, { price: '10000000.01' })).toMatchObject({ field: 'price' })
+    expect(itemDetails(appliance, { warranty_until: '2101-01-01' })).toMatchObject({ field: 'warranty_until' })
+    expect(itemDetails(document, { issued_on: '1899-12-31' })).toMatchObject({ field: 'issued_on' })
+  })
+
   it('round-trips through form values', () => {
     expect(formValues({ price: 95, make: 'Example Heat' })).toEqual({ price: '95.00', make: 'Example Heat' })
   })

@@ -61,3 +61,9 @@ describe('display', () => {
     expect(itemFacts(item).map((f) => `${f.label} ${f.value}`)).toEqual(['Width 120 cm', 'Height 105 cm'])
   })
 })
+
+describe('limits', () => {
+  it('refuses sizes over 100,000', () => {
+    expect(measurementDetails(dims({ width: '100001' }))).toMatchObject({ field: 'width', error: expect.stringMatching(/100,000/) })
+  })
+})

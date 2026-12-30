@@ -11,14 +11,19 @@ function parts(date: string) {
   return { y, m, d }
 }
 
+/** Not a "YYYY-MM-DD…" date we can format: shown as stored rather than breaking the page. */
+const unreadable = (date: string) => !/^\d{4}-(0[1-9]|1[0-2])-\d{2}/.test(String(date))
+
 /** "2026-10-04…" → "04 OCT 2026" (archival stamp, set in mono) */
 export function formatStamp(date: string) {
+  if (unreadable(date)) return String(date)
   const { y, m, d } = parts(date)
   return `${String(d).padStart(2, '0')} ${MONTHS[m - 1].slice(0, 3).toUpperCase()} ${y}`
 }
 
 /** "2026-10-04…" → "4 Oct 2026" (inline prose, e.g. toasts) */
 export function formatShortDate(date: string) {
+  if (unreadable(date)) return String(date)
   const { y, m, d } = parts(date)
   return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`
 }
