@@ -1,12 +1,13 @@
-import { Choice } from './Choice'
-import { FLOORS, feetAndInches, parseMetres, roomDetails, roomSummary, type RoomDraft } from '../lib/rooms'
+import type { ReactNode } from 'react'
+import { feetAndInches, parseMetres, roomDetails, roomSummary, type RoomDraft } from '../lib/rooms'
 
 const inputClass =
   'w-full rounded-lg border border-line bg-surface py-2.5 pl-3 pr-8 font-mono text-sm tabular-nums focus:border-accent focus:outline-none'
 
-/** A room's floor and size in metres, with feet shown alongside. */
+/** A room's length, width and ceiling height in metres, with feet shown alongside. */
 export function RoomDetailsFields(props: {
   id: string
+  title?: ReactNode
   value: RoomDraft
   onChange: (value: RoomDraft) => void
   error?: { field: string; message: string }
@@ -46,20 +47,14 @@ export function RoomDetailsFields(props: {
   }
 
   return (
-    <div className="space-y-4">
-      <Choice
-        legend="Floor"
-        value={value.floor}
-        onChange={(v) => set({ floor: v as RoomDraft['floor'] })}
-        options={FLOORS}
-      />
-      <fieldset>
-        <legend className="block text-sm font-medium">Size</legend>
-        <div className="mt-2 grid grid-cols-3 gap-3">
-          {size('length', 'Length')}
-          {size('width', 'Width')}
-          {size('height', 'Ceiling')}
-        </div>
+    <div>
+      {props.title}
+      <div className={`${props.title ? 'mt-3 ' : ''}grid grid-cols-3 gap-3`}>
+        {size('length', 'Length')}
+        {size('width', 'Width')}
+        {size('height', 'Ceiling')}
+      </div>
+      <div>
         {error && (
           <p id={`${id}-error`} className="mt-1 text-sm text-alteration-fg">
             {error.message}
@@ -70,7 +65,7 @@ export function RoomDetailsFields(props: {
             {summary}
           </p>
         )}
-      </fieldset>
+      </div>
     </div>
   )
 }

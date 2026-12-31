@@ -1,7 +1,7 @@
-// Home setup and room details: suggestions, floors, and room sizes in metres (feet in brackets).
+// Home setup and room details: suggestions, and room sizes in metres (feet in brackets).
 // Spec: foundations/home-setup-spec.md
 
-import type { Floor, PropertyType, Space } from './types'
+import type { PropertyType, Space } from './types'
 
 export const PROPERTY_TYPES: { value: PropertyType; label: string }[] = [
   { value: 'detached', label: 'Detached' },
@@ -14,35 +14,20 @@ export const PROPERTY_TYPES: { value: PropertyType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 
-export const FLOORS: { value: Floor; label: string }[] = [
-  { value: 'basement', label: 'Basement' },
-  { value: 'ground', label: 'Ground' },
-  { value: 'first', label: 'First' },
-  { value: 'second', label: 'Second' },
-  { value: 'third', label: 'Third' },
-  { value: 'loft', label: 'Loft' },
-  { value: 'outside', label: 'Outside' },
-]
-
 /** Rooms offered during setup, in groups. Bedrooms and bathrooms are counted instead (see roomNames). */
 export const ROOM_GROUPS: { title: string; rooms: string[] }[] = [
-  { title: 'Living spaces', rooms: ['Kitchen', 'Living room', 'Dining room', 'Utility room', 'Study', 'Conservatory'] },
-  { title: 'Bathrooms and WCs', rooms: ['En-suite', 'WC'] },
-  { title: 'Hallways and stairs', rooms: ['Hallway', 'Landing', 'Stairs'] },
-  { title: 'Outside and storage', rooms: ['Garden', 'Garage', 'Loft', 'Shed', 'Driveway'] },
+  { title: 'Living and utility spaces', rooms: ['Kitchen', 'Hallway','Living room', 'Dining room', 'Utility room', 'Conservatory'] },
+  { title: 'Outside and storage', rooms: ['Garden', 'Garage', 'Loft', 'Shed'] },
 ]
 
 export const SYSTEM_SUGGESTIONS = [
-  'Heating',
-  'Hot water',
-  'Plumbing',
+  'Heating & Gas',
+  'Plumbing & Water',
   'Electrical',
   'Roof & exterior',
-  'Drainage',
-  'Ventilation',
-  'Solar',
+  'Ventilation & Air',
   'Security & alarms',
-  'Broadband',
+  'Technical',
 ]
 
 /** "Bedroom" for one, "Bedroom 1", "Bedroom 2"… for more. */
@@ -66,6 +51,21 @@ export function roomNames(picked: string[], bedrooms: number, bathrooms: number,
     })
 }
 
+/**
+ * "" when every space has a name and no two share one (ignoring case), otherwise a calm message.
+ * `what` names the kind in the message ("rooms", or "spaces" when rooms and systems are checked together).
+ */
+export function roomNameProblem(names: string[], what = 'rooms'): string {
+  if (names.some((n) => !n.trim())) return `Give every ${what === 'rooms' ? 'room' : 'one'} a name.`
+  const seen = new Set<string>()
+  for (const n of names) {
+    const key = n.trim().toLowerCase()
+    if (seen.has(key)) return `Two ${what} are called "${n.trim()}". Give one a different name.`
+    seen.add(key)
+  }
+  return ''
+}
+
 /** A typed size in metres ("4.2", "4.25 m") as a number, '' → null, or NaN when it isn't one. */
 export function parseMetres(input: string): number | null {
   const v = input.replace(/\s*m$/i, '').replace(/\s/g, '')
@@ -84,13 +84,11 @@ export function feetAndInches(metres: number): string {
 const m = (n: number) => n.toFixed(2)
 
 /**
- * A room's floor and size for its page, e.g. "Ground floor · 4.20 × 3.60 m (13′9″ × 11′10″) · 15.1 m² (163 ft²)".
+ * A room's size for its page, e.g. "4.20 × 3.60 m (13′9″ × 11′10″) · 15.1 m² (163 ft²) · 2.40 m ceiling (7′10″)".
  * Parts that weren't given are left out; '' when nothing was.
  */
-export function roomSummary(space: Pick<Space, 'floor' | 'length' | 'width' | 'height'>): string {
+export function roomSummary(space: Pick<Space, 'length' | 'width' | 'height'>): string {
   const parts: string[] = []
-  const floor = FLOORS.find((f) => f.value === space.floor)
-  if (floor) parts.push(floor.value === 'outside' || floor.value === 'loft' ? floor.label : `${floor.label} floor`)
   const { length, width, height } = space
   if (length > 0 && width > 0) {
     parts.push(`${m(length)} × ${m(width)} m (${feetAndInches(length)} × ${feetAndInches(width)})`)
@@ -106,23 +104,22 @@ export function roomSummary(space: Pick<Space, 'floor' | 'length' | 'width' | 'h
 
 /** What the room details fields edit: sizes as typed. */
 export interface RoomDraft {
-  floor: '' | Floor
   length: string
   width: string
   height: string
 }
 
-export const EMPTY_ROOM: RoomDraft = { floor: '', length: '', width: '', height: '' }
+export const EMPTY_ROOM: RoomDraft = { length: '', width: '', height: '' }
 
-export function roomDraft(space?: Pick<Space, 'floor' | 'length' | 'width' | 'height'>): RoomDraft {
+export function roomDraft(space?: Pick<Space, 'length' | 'width' | 'height'>): RoomDraft {
   if (!space) return EMPTY_ROOM
   const text = (n: number) => (n > 0 ? String(n) : '')
-  return { floor: space.floor, length: text(space.length), width: text(space.width), height: text(space.height) }
+  return { length: text(space.length), width: text(space.width), height: text(space.height) }
 }
 
 /** Details to save (0 = not given), or the first problem found. */
 export function roomDetails(draft: RoomDraft) {
-  const out = { floor: draft.floor, length: 0, width: 0, height: 0 }
+  const out = { length: 0, width: 0, height: 0 }
   for (const key of ['length', 'width', 'height'] as const) {
     const n = parseMetres(draft[key])
     if (Number.isNaN(n)) {

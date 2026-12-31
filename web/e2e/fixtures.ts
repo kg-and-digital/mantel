@@ -2,7 +2,7 @@
 // Everything here is synthetic: placeholder people, fictional companies and addresses.
 // Dates are relative to the day the seed runs, so "this year" figures stay meaningful.
 
-import type { Category, DoneBy, EntryDetails, Floor, ItemKind, PropertyType, SpaceType } from '../src/lib/types.ts'
+import type { Category, DoneBy, EntryDetails, ItemKind, PropertyType, SpaceType } from '../src/lib/types.ts'
 
 export interface FixtureFile {
   name: string
@@ -38,11 +38,10 @@ export interface FixtureItem {
   files?: FixtureFile[]
 }
 
-/** A room or system; rooms may carry a floor and size in metres. */
+/** A room or system; rooms may carry a size in metres. */
 export interface FixtureSpace {
   name: string
   type: SpaceType
-  floor?: Floor
   length?: number
   width?: number
   height?: number
@@ -442,12 +441,12 @@ export const DEMO_USERS: FixtureUser[] = [
       moved_in: '2023-06-16',
     },
     spaces: [
-      { name: 'Kitchen', type: 'room', floor: 'ground', length: 4.2, width: 3.6, height: 2.4 },
-      { name: 'Bathroom', type: 'room', floor: 'first', length: 2.5, width: 2.1 },
-      { name: 'Living Room', type: 'room', floor: 'ground', length: 5.1, width: 3.9, height: 2.4 },
-      { name: 'Bedroom', type: 'room', floor: 'first', length: 3.8, width: 3.3 },
-      { name: 'Garden', type: 'room', floor: 'outside' },
-      { name: 'Loft', type: 'room', floor: 'loft' }, // intentionally left empty
+      { name: 'Kitchen', type: 'room', length: 4.2, width: 3.6, height: 2.4 },
+      { name: 'Bathroom', type: 'room', length: 2.5, width: 2.1 },
+      { name: 'Living Room', type: 'room', length: 5.1, width: 3.9, height: 2.4 },
+      { name: 'Bedroom', type: 'room', length: 3.8, width: 3.3 },
+      { name: 'Garden', type: 'room' },
+      { name: 'Loft', type: 'room' }, // intentionally left empty
       ...STANDARD_SPACES.filter((s) => s.type === 'system'),
     ],
     entries: [...handWritten, ...meterReadings],

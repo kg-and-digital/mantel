@@ -97,6 +97,9 @@ test('a measurement belongs to a room: no systems or whole house', async ({ page
   await roomChip(page, 'Bedroom').click() // tapping again keeps it: a room is required
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('status')).toContainText('Added to Bedroom')
+  // Wait for the measurement's page: while it loads, its back link also reads "Spaces".
+  await expect(page.getByRole('heading', { level: 1, name: 'Landing radiator' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Bedroom' })).toBeVisible()
 
   // Systems and the whole house have no Measurements tab.
   await page.getByRole('link', { name: 'Spaces' }).click()

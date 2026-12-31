@@ -46,12 +46,12 @@ onRecordValidate((e) => {
   e.next();
 }, "houses");
 
-// Spaces: floor and size belong to rooms; a system has neither.
+// Spaces: a size belongs to rooms; a system has none.
 onRecordValidate((e) => {
   if (e.record.getString("type") === "system") {
     const sized = ["length", "width", "height"].some((k) => e.record.getFloat(k) !== 0);
-    if (sized || e.record.getString("floor")) {
-      throw new ValidationError("floor", "Only rooms have a floor and a size.");
+    if (sized) {
+      throw new ValidationError("length", "Only rooms have a size.");
     }
   }
   e.next();

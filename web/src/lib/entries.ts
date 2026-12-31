@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pb } from './pb'
 import { entryFilter, type EntryFilters } from './filters'
-import type { Category, DoneBy, Entry, EntryDetails, Floor, Space, SpaceType } from './types'
+import type { Category, DoneBy, Entry, EntryDetails, Space, SpaceType } from './types'
 
 const PAGE_SIZE = 50
 
@@ -80,21 +80,20 @@ export function useDeleteEntry() {
   })
 }
 
-/** A room's floor and size in metres (0 = not given). Systems have none. */
+/** A room's size in metres (0 = not given). Systems have none. */
 export interface RoomDetails {
-  floor: '' | Floor
   length: number
   width: number
   height: number
 }
 
-export const NO_ROOM_DETAILS: RoomDetails = { floor: '', length: 0, width: 0, height: 0 }
+export const NO_ROOM_DETAILS: RoomDetails = { length: 0, width: 0, height: 0 }
 
 export function useSaveSpace() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, ...input }: { id?: string; house: string; name: string; type: SpaceType } & Partial<RoomDetails>) => {
-      // Only rooms carry a floor and size, and an update sends just the details it was given.
+      // Only rooms carry a size, and an update sends just the details it was given.
       const details = input.type === 'room' ? pickDetails(input) : {}
       return id
         ? pb.collection('spaces').update<Space>(id, { name: input.name, ...details }) // type is fixed once created
@@ -110,7 +109,7 @@ export function useSaveSpace() {
 
 function pickDetails(input: Partial<RoomDetails>): Partial<RoomDetails> {
   const out: Partial<RoomDetails> = {}
-  for (const key of ['floor', 'length', 'width', 'height'] as const) {
+  for (const key of ['length', 'width', 'height'] as const) {
     if (input[key] !== undefined) (out as Record<string, unknown>)[key] = input[key]
   }
   return out

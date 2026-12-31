@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { feetAndInches, numbered, parseMetres, roomDetails, roomDraft, roomNames, roomSummary } from './rooms'
+import { feetAndInches, numbered, parseMetres, roomDetails, roomDraft, roomNameProblem, roomNames, roomSummary } from './rooms'
 
 describe('room names from setup', () => {
   it('numbers bedrooms and bathrooms only when there is more than one', () => {
@@ -17,6 +17,15 @@ describe('room names from setup', () => {
       'Study',
       'Snug',
     ])
+  })
+})
+
+describe('roomNameProblem', () => {
+  it('needs a name for every room, each different', () => {
+    expect(roomNameProblem(['Main bedroom', 'Kitchen'])).toBe('')
+    expect(roomNameProblem(['Main bedroom', ' '])).toBe('Give every room a name.')
+    expect(roomNameProblem(['Kitchen', 'kitchen '])).toMatch(/Two rooms are called "kitchen"/)
+    expect(roomNameProblem(['Kitchen', 'Heating & Gas', 'kitchen'], 'spaces')).toMatch(/Two spaces are called "kitchen"/)
   })
 })
 
@@ -38,22 +47,22 @@ describe('sizes in metres', () => {
   })
 
   it('round-trips through the form, and explains a bad size', () => {
-    const space = { floor: 'first' as const, length: 3, width: 2.5, height: 0 }
+    const space = { length: 3, width: 2.5, height: 0 }
     expect(roomDetails(roomDraft(space))).toEqual({ details: space })
     expect(roomDetails({ ...roomDraft(space), width: 'wide' })).toMatchObject({ field: 'width' })
   })
 })
 
 describe('roomSummary', () => {
-  it('gives floor, size, area and ceiling with feet alongside', () => {
-    expect(roomSummary({ floor: 'ground', length: 4.2, width: 3.6, height: 2.4 })).toBe(
-      'Ground floor · 4.20 × 3.60 m (13′9″ × 11′10″) · 15.1 m² (163 ft²) · 2.40 m ceiling (7′10″)',
+  it('gives size, area and ceiling with feet alongside', () => {
+    expect(roomSummary({ length: 4.2, width: 3.6, height: 2.4 })).toBe(
+      '4.20 × 3.60 m (13′9″ × 11′10″) · 15.1 m² (163 ft²) · 2.40 m ceiling (7′10″)',
     )
   })
 
   it('leaves out what was not given', () => {
-    expect(roomSummary({ floor: '', length: 0, width: 0, height: 0 })).toBe('')
-    expect(roomSummary({ floor: 'loft', length: 0, width: 0, height: 0 })).toBe('Loft')
-    expect(roomSummary({ floor: '', length: 5, width: 0, height: 0 })).toBe('5.00 m (16′5″)')
+    expect(roomSummary({ length: 0, width: 0, height: 0 })).toBe('')
+    expect(roomSummary({ length: 5, width: 0, height: 0 })).toBe('5.00 m (16′5″)')
+    expect(roomSummary({ length: 0, width: 0, height: 2.4 })).toBe('2.40 m ceiling (7′10″)')
   })
 })

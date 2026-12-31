@@ -5,7 +5,7 @@ import { useHouse } from '../lib/house'
 import { roomDetails, roomDraft } from '../lib/rooms'
 import type { Space, SpaceType } from '../lib/types'
 
-/** Inline form to add a space, or edit one: its name, and for rooms the floor and size. */
+/** Inline form to add a space, or edit one: its name, and for rooms the size. */
 export function SpaceForm({ space, onDone }: { space?: Space; onDone: (saved?: Space) => void }) {
   const house = useHouse()
   const save = useSaveSpace()

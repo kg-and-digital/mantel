@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { LogOut, Minus, Plus } from 'lucide-react'
+import { LogOut, Minus, Plus, X, type LucideIcon } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { HomeDetailsFields } from '../components/HomeDetailsFields'
@@ -8,7 +8,16 @@ import { useLogOut } from '../lib/auth'
 import { pb } from '../lib/pb'
 import { homeDetails, homeDraft, type HomeDraft } from '../lib/home'
 import { useHouse } from '../lib/house'
-import { EMPTY_ROOM, ROOM_GROUPS, SYSTEM_SUGGESTIONS, roomDetails, roomNames, type RoomDraft } from '../lib/rooms'
+import { ROOM_ICONS, SYSTEM_FALLBACK_ICON, SYSTEM_ICONS } from '../lib/icons'
+import {
+  EMPTY_ROOM,
+  ROOM_GROUPS,
+  SYSTEM_SUGGESTIONS,
+  roomDetails,
+  roomNameProblem,
+  roomNames,
+  type RoomDraft,
+} from '../lib/rooms'
 import { useToast } from '../lib/toast'
 import type { House, Space } from '../lib/types'
 
@@ -40,13 +49,22 @@ function Setup({ house }: { house: House }) {
   const [bedrooms, setBedrooms] = useState(0)
   const [bathrooms, setBathrooms] = useState(0)
   const [customRooms, setCustomRooms] = useState<string[]>([])
-  const [systems, setSystems] = useState<string[]>([])
+  const [pickedSystems, setPickedSystems] = useState<string[]>([])
+  const [customSystems, setCustomSystems] = useState<string[]>([])
+  const [systemRenames, setSystemRenames] = useState<Record<string, string>>({})
   const [details, setDetails] = useState<Record<string, RoomDraft>>({})
+  // New names for chosen rooms, keyed by the suggested name ("Bedroom 1" → "Main bedroom").
+  const [renames, setRenames] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [roomError, setRoomError] = useState<{ room: string; field: string; message: string } | null>(null)
   const [saving, setSaving] = useState(false)
 
+  // Rooms are keyed by their suggested name; nameOf gives the name the owner chose.
   const rooms = roomNames(picked, bedrooms, bathrooms, customRooms)
+  const nameOf = (room: string) => (renames[room] ?? room).trim()
+  // Systems work the same way: suggestions in their listed order, then the owner's own.
+  const systems = [...SYSTEM_SUGGESTIONS.filter((s) => pickedSystems.includes(s)), ...customSystems]
+  const systemName = (system: string) => (systemRenames[system] ?? system).trim()
   const index = STEPS.indexOf(step)
 
   function go(next: Step) {
@@ -78,14 +96,16 @@ function Setup({ house }: { house: House }) {
       const byName = new Map(existing.map((s) => [s.name.toLowerCase(), s]))
       for (const room of rooms) {
         const size = sizes[room]
-        const data = { house: house.id, name: room, type: 'room', ...(size && 'details' in size ? size.details : {}) }
-        const found = byName.get(room.toLowerCase())
+        const name = nameOf(room)
+        const data = { house: house.id, name, type: 'room', ...(size && 'details' in size ? size.details : {}) }
+        const found = byName.get(name.toLowerCase())
         if (found) await pb.collection('spaces').update(found.id, data)
         else await pb.collection('spaces').create(data)
       }
       for (const system of systems) {
-        if (!byName.has(system.toLowerCase())) {
-          await pb.collection('spaces').create({ house: house.id, name: system, type: 'system' })
+        const name = systemName(system)
+        if (!byName.has(name.toLowerCase())) {
+          await pb.collection('spaces').create({ house: house.id, name, type: 'system' })
         }
       }
       const saved = await pb.collection('houses').update<House>(house.id, {
@@ -112,9 +132,16 @@ function Setup({ house }: { house: House }) {
     }
     if (step === 'rooms') {
       if (rooms.length === 0) return setErrors({ rooms: 'Add at least one room. You can add more later.' })
+      const problem = roomNameProblem(rooms.map(nameOf))
+      if (problem) return setErrors({ rooms: problem })
       return go('systems')
     }
-    if (step === 'systems') return go('details')
+    if (step === 'systems') {
+      // Rooms and systems share the Spaces page, so no two may share a name.
+      const problem = roomNameProblem([...rooms.map(nameOf), ...systems.map(systemName)], 'spaces')
+      if (problem) return setErrors({ systems: problem })
+      return go('details')
+    }
     void finish(true)
   }
 
@@ -148,31 +175,54 @@ function Setup({ house }: { house: House }) {
           )}
 
           {step === 'rooms' && (
-            <Section title="Which rooms does it have?" intro="Tap the rooms your home has. You can add or rename rooms later.">
-              <div className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Counter label="Bedrooms" value={bedrooms} onChange={setBedrooms} />
-                  <Counter label="Bathrooms" value={bathrooms} onChange={setBathrooms} />
+            <Section title="Which rooms does it have?" intro="Tap the rooms your home has, then rename any you like. You can add more later.">
+              <div className="space-y-8">
+                <div>
+                  <p className="font-mono text-xs uppercase tracking-wider text-ink-subtle">Bedrooms and bathrooms</p>
+                  <div className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
+                    <Counter label="Bedrooms" hint="e.g. Main, Guest, Children's" value={bedrooms} onChange={setBedrooms} />
+                    <Counter label="Bathrooms" hint="Family bathrooms and en-suites" value={bathrooms} onChange={setBathrooms} />
+                  </div>
                 </div>
+
                 {ROOM_GROUPS.map((g) => (
-                  <ChipGroup key={g.title} title={g.title}>
+                  <TileGroup
+                    key={g.title}
+                    title={g.title}
+                    onSelectAll={() => setPicked([...picked, ...g.rooms.filter((r) => !picked.includes(r))])}
+                    onClear={() => setPicked(picked.filter((r) => !g.rooms.includes(r)))}
+                  >
                     {g.rooms.map((r) => (
-                      <Chip key={r} label={r} on={picked.includes(r)} onClick={() => toggle(picked, setPicked, r)} />
+                      <Tile
+                        key={r}
+                        label={r}
+                        icon={ROOM_ICONS[r]}
+                        on={picked.includes(r)}
+                        onClick={() => toggle(picked, setPicked, r)}
+                      />
                     ))}
-                  </ChipGroup>
+                  </TileGroup>
                 ))}
-                <AddYourOwn
-                  label="Another room"
-                  placeholder="e.g. Snug, Boot room"
-                  items={customRooms}
-                  onChange={setCustomRooms}
+
+                <AddYourOwn label="Another room" placeholder="e.g. Snug, Boot room" items={customRooms} onChange={setCustomRooms} />
+
+                <NameList
+                  id="your-rooms"
+                  title="Your rooms"
+                  hint="Rename any of them, like Main bedroom or Children's room."
+                  keys={rooms}
+                  value={(room) => renames[room] ?? room}
+                  onRename={(room, name) => setRenames((r) => ({ ...r, [room]: name }))}
+                  // Counted rooms are removed with the − buttons above.
+                  onRemove={(room) =>
+                    picked.includes(room)
+                      ? setPicked(picked.filter((r) => r !== room))
+                      : customRooms.includes(room)
+                        ? setCustomRooms(customRooms.filter((r) => r !== room))
+                        : null
+                  }
+                  removable={(room) => picked.includes(room) || customRooms.includes(room)}
                 />
-                {rooms.length > 0 && (
-                  <p className="text-sm text-ink-muted">
-                    <span className="font-medium text-ink">{rooms.length} {rooms.length === 1 ? 'room' : 'rooms'}:</span>{' '}
-                    {rooms.join(', ')}
-                  </p>
-                )}
                 {errors.rooms && (
                   <p role="alert" className="text-sm text-alteration-fg">
                     {errors.rooms}
@@ -187,23 +237,47 @@ function Setup({ house }: { house: House }) {
               title="And which systems?"
               intro="The workings of the house that aren't a room, so their records have a home. Skip any you're not sure about."
             >
-              <div className="space-y-6">
-                <ChipGroup title="Systems">
+              <div className="space-y-8">
+                <TileGroup
+                  title="Systems"
+                  onSelectAll={() => setPickedSystems([...SYSTEM_SUGGESTIONS])}
+                  onClear={() => setPickedSystems([])}
+                >
                   {SYSTEM_SUGGESTIONS.map((s) => (
-                    <Chip key={s} label={s} on={systems.includes(s)} onClick={() => toggle(systems, setSystems, s)} />
+                    <Tile
+                      key={s}
+                      label={s}
+                      icon={SYSTEM_ICONS[s] ?? SYSTEM_FALLBACK_ICON}
+                      on={pickedSystems.includes(s)}
+                      onClick={() => toggle(pickedSystems, setPickedSystems, s)}
+                    />
                   ))}
-                  {systems
-                    .filter((s) => !SYSTEM_SUGGESTIONS.includes(s))
-                    .map((s) => (
-                      <Chip key={s} label={s} on onClick={() => toggle(systems, setSystems, s)} />
-                    ))}
-                </ChipGroup>
+                </TileGroup>
                 <AddYourOwn
                   label="Another system"
-                  placeholder="e.g. Water softener"
-                  items={[]}
-                  onChange={(added) => setSystems([...systems, ...added.filter((a) => !systems.includes(a))])}
+                  placeholder="e.g. Solar panels, Water softener"
+                  items={customSystems}
+                  onChange={setCustomSystems}
                 />
+                <NameList
+                  id="your-systems"
+                  title="Your systems"
+                  hint="Rename any of them, or remove one with ×."
+                  keys={systems}
+                  value={(system) => systemRenames[system] ?? system}
+                  onRename={(system, name) => setSystemRenames((r) => ({ ...r, [system]: name }))}
+                  onRemove={(system) =>
+                    pickedSystems.includes(system)
+                      ? setPickedSystems(pickedSystems.filter((x) => x !== system))
+                      : setCustomSystems(customSystems.filter((x) => x !== system))
+                  }
+                  removable={() => true}
+                />
+                {errors.systems && (
+                  <p role="alert" className="text-sm text-alteration-fg">
+                    {errors.systems}
+                  </p>
+                )}
               </div>
             </Section>
           )}
@@ -211,20 +285,18 @@ function Setup({ house }: { house: House }) {
           {step === 'details' && (
             <Section
               title="Room details"
-              intro="Which floor each room is on, and its size in metres. All optional: skip now and add them from each room later."
+              intro="Each room's size in metres. All optional: skip now and add them from each room later."
             >
               <ul className="space-y-4">
                 {rooms.map((room, i) => (
                   <li key={room} className="rounded-xl border border-line bg-surface p-4 md:p-5">
-                    <h3 className="font-semibold">{room}</h3>
-                    <div className="mt-3">
-                      <RoomDetailsFields
+                    <RoomDetailsFields
+                        title={<h3 className="font-semibold">{nameOf(room)}</h3>}
                         id={`room-${i}`}
                         value={details[room] ?? EMPTY_ROOM}
                         onChange={(v) => setDetails((d) => ({ ...d, [room]: v }))}
                         error={roomError?.room === room ? roomError : undefined}
                       />
-                    </div>
                   </li>
                 ))}
               </ul>
@@ -282,49 +354,33 @@ function Section({ title, intro, children }: { title: string; intro: string; chi
   )
 }
 
-function ChipGroup({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div>
-      <p className="font-mono text-xs uppercase tracking-wider text-ink-subtle">{title}</p>
-      <div className="mt-2 flex flex-wrap gap-2">{children}</div>
-    </div>
-  )
-}
-
-function Chip({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`rounded-full border px-3.5 py-1.5 text-sm ${
-        on ? 'border-ink bg-ink font-semibold text-white' : 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
-      }`}
-    >
-      {label}
-    </button>
-  )
-}
-
-/** A small number with − and + buttons, for bedrooms and bathrooms. */
-function Counter({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+/** A row with an icon, label, hint, and − / + buttons: bedrooms and bathrooms. */
+function Counter(props: { label: string; hint: string; value: number; onChange: (n: number) => void }) {
+  const { label, value, onChange } = props
   const id = `count-${label.toLowerCase()}`
+  const Icon = ROOM_ICONS[label]
   return (
-    <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3">
-      <span id={id} className="font-medium">
-        {label}
+    <div className="flex items-center gap-4 px-4 py-3.5">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-ink-muted">
+        <Icon size={20} strokeWidth={1.5} aria-hidden />
       </span>
-      <div className="flex items-center gap-3" role="group" aria-labelledby={id}>
+      <span className="min-w-0 flex-1">
+        <span id={id} className="block font-semibold">
+          {label}
+        </span>
+        <span className="block text-sm text-ink-muted">{props.hint}</span>
+      </span>
+      <div className="flex shrink-0 items-center gap-2" role="group" aria-labelledby={id}>
         <button
           type="button"
           aria-label={`Fewer ${label.toLowerCase()}`}
           disabled={value === 0}
           onClick={() => onChange(value - 1)}
-          className="flex size-9 items-center justify-center rounded-lg border border-line hover:bg-surface-muted disabled:opacity-40"
+          className="flex size-10 items-center justify-center rounded-lg border border-line hover:bg-surface-muted disabled:opacity-40"
         >
           <Minus size={16} strokeWidth={1.5} aria-hidden />
         </button>
-        <output aria-live="polite" className="w-6 text-center font-mono tabular-nums">
+        <output aria-live="polite" className="w-7 text-center font-mono text-lg tabular-nums">
           {value}
         </output>
         <button
@@ -332,7 +388,7 @@ function Counter({ label, value, onChange }: { label: string; value: number; onC
           aria-label={`More ${label.toLowerCase()}`}
           disabled={value >= 12}
           onClick={() => onChange(value + 1)}
-          className="flex size-9 items-center justify-center rounded-lg border border-line hover:bg-surface-muted disabled:opacity-40"
+          className="flex size-10 items-center justify-center rounded-lg border border-line hover:bg-surface-muted disabled:opacity-40"
         >
           <Plus size={16} strokeWidth={1.5} aria-hidden />
         </button>
@@ -341,7 +397,99 @@ function Counter({ label, value, onChange }: { label: string; value: number; onC
   )
 }
 
-/** A text box and Add button for names not in the suggestions; added names show as removable chips. */
+/** A group of room tiles with Select all and Clear. */
+function TileGroup(props: { title: string; onSelectAll: () => void; onClear: () => void; children: ReactNode }) {
+  const id = `group-${props.title.toLowerCase().replace(/\W+/g, '-')}`
+  return (
+    <section aria-labelledby={id}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={id} className="font-mono text-xs uppercase tracking-wider text-ink-subtle">
+          {props.title}
+        </h2>
+        <div className="flex items-center gap-1 text-sm">
+          <button type="button" onClick={props.onSelectAll} className="rounded-md px-2 py-1 font-medium text-ink hover:bg-surface-muted">
+            Select all
+          </button>
+          <span className="h-4 w-px bg-line" aria-hidden />
+          <button type="button" onClick={props.onClear} className="rounded-md px-2 py-1 text-ink-muted hover:bg-surface-muted hover:text-ink">
+            Clear
+          </button>
+        </div>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3">{props.children}</div>
+    </section>
+  )
+}
+
+/** A suggestion as a tile with its icon; dark when chosen. */
+function Tile({ label, icon: Icon, on, onClick }: { label: string; icon?: LucideIcon; on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`flex items-center gap-3 rounded-xl border p-3 text-left text-[0.9375rem] font-medium ${
+        on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:border-stone-300'
+      }`}
+    >
+      {Icon && (
+        <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-white/15' : 'bg-surface-muted text-ink-muted'}`}>
+          <Icon size={20} strokeWidth={1.5} aria-hidden />
+        </span>
+      )}
+      <span className="min-w-0">{label}</span>
+    </button>
+  )
+}
+
+/** The chosen rooms or systems, each with an editable name and (where allowed) a × to remove it. */
+function NameList(props: {
+  id: string
+  title: string
+  hint: string
+  keys: string[]
+  value: (key: string) => string
+  onRename: (key: string, name: string) => void
+  onRemove: (key: string) => void
+  removable: (key: string) => boolean
+}) {
+  if (props.keys.length === 0) return null
+  return (
+    <section aria-labelledby={props.id}>
+      <h2 id={props.id} className="text-lg font-semibold">
+        {props.title} <span className="font-mono text-sm font-normal tabular-nums text-ink-subtle">{props.keys.length}</span>
+      </h2>
+      <p className="mt-1 text-sm text-ink-muted">{props.hint}</p>
+      <ul className="mt-3 space-y-2">
+        {props.keys.map((key) => (
+          <li key={key} className="flex items-center gap-2">
+            <input
+              aria-label={`Name for ${key}`}
+              value={props.value(key)}
+              maxLength={80}
+              onChange={(e) => props.onRename(key, e.target.value)}
+              className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-[0.9375rem] focus:border-accent focus:outline-none"
+            />
+            {props.removable(key) ? (
+              <button
+                type="button"
+                aria-label={`Remove ${props.value(key).trim() || key}`}
+                onClick={() => props.onRemove(key)}
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink"
+              >
+                <X size={18} strokeWidth={1.5} aria-hidden />
+              </button>
+            ) : (
+              <span className="size-11 shrink-0" aria-hidden />
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** A text box and Add button for names not in the suggestions; added names appear in the list below it. */
 function AddYourOwn(props: { label: string; placeholder: string; items: string[]; onChange: (items: string[]) => void }) {
   const [text, setText] = useState('')
   const id = `add-${props.label.toLowerCase().replace(/\s+/g, '-')}`
@@ -378,13 +526,6 @@ function AddYourOwn(props: { label: string; placeholder: string; items: string[]
           Add
         </button>
       </div>
-      {props.items.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {props.items.map((i) => (
-            <Chip key={i} label={`${i} ×`} on onClick={() => props.onChange(props.items.filter((x) => x !== i))} />
-          ))}
-        </div>
-      )}
     </div>
   )
 }

@@ -224,22 +224,20 @@ describe('home and room details', () => {
     await expect(update({ property_type: 'castle' })).rejects.toMatchObject(refused)
   })
 
-  it('gives rooms a floor and size, but not systems', async () => {
+  it('gives rooms a size, but not systems', async () => {
     const room = await a.client.collection('spaces').create({
       house: a.house.id,
       name: 'Study',
       type: 'room',
-      floor: 'first',
       length: 3,
       width: 2.5,
       height: 2.4,
     })
-    expect(room).toMatchObject({ floor: 'first', length: 3, width: 2.5, height: 2.4 })
+    expect(room).toMatchObject({ length: 3, width: 2.5, height: 2.4 })
+    expect(room).not.toHaveProperty('floor') // removed 31-12-2026
     await expect(a.client.collection('spaces').update(room.id, { length: 101 })).rejects.toMatchObject(refused)
-    await expect(a.client.collection('spaces').update(room.id, { floor: 'attic' })).rejects.toMatchObject(refused)
     const system = { house: a.house.id, name: 'Solar', type: 'system' }
     await expect(a.client.collection('spaces').create({ ...system, length: 3 })).rejects.toMatchObject(refused)
-    await expect(a.client.collection('spaces').create({ ...system, floor: 'loft' })).rejects.toMatchObject(refused)
   })
 
   it("never lets one household change another's home details", async () => {

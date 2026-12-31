@@ -30,14 +30,11 @@ export interface House extends RecordModel {
   setup_complete: boolean
 }
 
-export type Floor = 'basement' | 'ground' | 'first' | 'second' | 'third' | 'loft' | 'outside'
-
 export interface Space extends RecordModel {
   house: string
   name: string
   type: SpaceType
   // Rooms only. Sizes in metres; 0 = not given.
-  floor: '' | Floor
   length: number
   width: number
   height: number
