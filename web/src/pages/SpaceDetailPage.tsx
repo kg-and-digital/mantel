@@ -8,6 +8,7 @@ import { useSpaces } from '../lib/entries'
 import { WHOLE_HOUSE } from '../lib/filters'
 import { THING_ICONS } from '../lib/icons'
 import { useItems } from '../lib/items'
+import { roomSummary } from '../lib/rooms'
 import { HERE_KINDS, itemSummary } from '../lib/things'
 import { useToast } from '../lib/toast'
 
@@ -49,6 +50,9 @@ export function SpaceDetailPage() {
             <div>
               <p className="font-mono text-xs uppercase tracking-wider text-ink-subtle">{whole ? 'House' : space?.type}</p>
               <h1 className="mt-1 font-display text-3xl leading-tight tracking-tight md:text-4xl">{name}</h1>
+              {space?.type === 'room' && roomSummary(space) && (
+                <p className="mt-2 font-mono text-sm tabular-nums text-ink-muted">{roomSummary(space)}</p>
+              )}
             </div>
             {space && !editing && (
               <button
@@ -57,7 +61,7 @@ export function SpaceDetailPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-ink-muted hover:bg-surface-muted"
               >
                 <Pencil size={16} strokeWidth={1.5} aria-hidden />
-                Rename
+                {space.type === 'room' ? 'Edit room' : 'Rename'}
               </button>
             )}
           </div>
@@ -68,7 +72,7 @@ export function SpaceDetailPage() {
                 space={space}
                 onDone={(saved) => {
                   setEditing(false)
-                  if (saved) toast(`Renamed to ${saved.name}`)
+                  if (saved) toast(saved.name === space.name ? 'Changes saved' : `Renamed to ${saved.name}`)
                 }}
               />
             </div>

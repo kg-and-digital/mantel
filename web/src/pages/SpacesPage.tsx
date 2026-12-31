@@ -28,6 +28,9 @@ export function SpacesPage() {
         <div>
           <h1 className="font-display text-3xl leading-tight tracking-tight md:text-4xl">Spaces</h1>
           <p className="mt-2 text-[0.9375rem] text-ink-muted">Records grouped by room and system.</p>
+          <Link to="/home" className="mt-2 inline-block text-sm text-ink-muted underline underline-offset-4 hover:text-ink">
+            Edit home details
+          </Link>
         </div>
         {!adding && (
           <button

@@ -32,6 +32,31 @@ onRecordValidate((e) => {
   e.next();
 }, "items");
 
+// Houses: year built up to this year; moved-in date from 1900 to a year ahead.
+onRecordValidate((e) => {
+  const { LIMITS, isDateBetween, daysFromToday } = require(`${__hooks}/limits.js`);
+  const year = e.record.getInt("year_built");
+  if (year && year > new Date().getUTCFullYear()) {
+    throw new ValidationError("year_built", "Use a year up to this one.");
+  }
+  const movedIn = e.record.getString("moved_in").slice(0, 10);
+  if (movedIn && !isDateBetween(movedIn, LIMITS.earliestDate, daysFromToday(LIMITS.recordDaysAhead))) {
+    throw new ValidationError("moved_in", "Use a date from 1900 up to a year from today.");
+  }
+  e.next();
+}, "houses");
+
+// Spaces: floor and size belong to rooms; a system has neither.
+onRecordValidate((e) => {
+  if (e.record.getString("type") === "system") {
+    const sized = ["length", "width", "height"].some((k) => e.record.getFloat(k) !== 0);
+    if (sized || e.record.getString("floor")) {
+      throw new ValidationError("floor", "Only rooms have a floor and a size.");
+    }
+  }
+  e.next();
+}, "spaces");
+
 // Uploads: size and type from the file itself (not what the browser says), and the house's file allowance.
 onRecordCreateRequest((e) => {
   const { LIMITS } = require(`${__hooks}/limits.js`);

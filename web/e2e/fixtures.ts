@@ -2,7 +2,7 @@
 // Everything here is synthetic: placeholder people, fictional companies and addresses.
 // Dates are relative to the day the seed runs, so "this year" figures stay meaningful.
 
-import type { Category, DoneBy, EntryDetails, ItemKind, SpaceType } from '../src/lib/types.ts'
+import type { Category, DoneBy, EntryDetails, Floor, ItemKind, PropertyType, SpaceType } from '../src/lib/types.ts'
 
 export interface FixtureFile {
   name: string
@@ -38,11 +38,42 @@ export interface FixtureItem {
   files?: FixtureFile[]
 }
 
+/** A room or system; rooms may carry a floor and size in metres. */
+export interface FixtureSpace {
+  name: string
+  type: SpaceType
+  floor?: Floor
+  length?: number
+  width?: number
+  height?: number
+}
+
+/**
+ * The spaces signup used to create, kept for test households (the e2e and access-rule tests refer to them).
+ * Real households pick their own in the setup screens.
+ */
+export const STANDARD_SPACES: FixtureSpace[] = [
+  { name: 'Kitchen', type: 'room' },
+  { name: 'Bathroom', type: 'room' },
+  { name: 'Living Room', type: 'room' },
+  { name: 'Bedroom', type: 'room' },
+  { name: 'Exterior/Roof', type: 'system' },
+  { name: 'Heating', type: 'system' },
+  { name: 'Plumbing', type: 'system' },
+  { name: 'Electrical', type: 'system' },
+]
+
 export interface FixtureUser {
   email: string
   password: string
-  house: { name: string; address: string }
-  extraSpaces: { name: string; type: SpaceType }[]
+  house: {
+    name: string
+    address: string
+    property_type?: PropertyType
+    year_built?: number
+    moved_in?: string // YYYY-MM-DD
+  }
+  spaces: FixtureSpace[]
   entries: FixtureEntry[]
   items: FixtureItem[]
 }
@@ -403,10 +434,21 @@ export const DEMO_USERS: FixtureUser[] = [
   {
     email: 'keith@mantel.com',
     password: DEMO_PASSWORD,
-    house: { name: 'Willow Cottage', address: '1 Example Lane, Testville' },
-    extraSpaces: [
-      { name: 'Garden', type: 'room' },
-      { name: 'Loft', type: 'room' }, // intentionally left empty
+    house: {
+      name: 'Willow Cottage',
+      address: '1 Example Lane, Testville',
+      property_type: 'semi_detached',
+      year_built: 1934,
+      moved_in: '2023-06-16',
+    },
+    spaces: [
+      { name: 'Kitchen', type: 'room', floor: 'ground', length: 4.2, width: 3.6, height: 2.4 },
+      { name: 'Bathroom', type: 'room', floor: 'first', length: 2.5, width: 2.1 },
+      { name: 'Living Room', type: 'room', floor: 'ground', length: 5.1, width: 3.9, height: 2.4 },
+      { name: 'Bedroom', type: 'room', floor: 'first', length: 3.8, width: 3.3 },
+      { name: 'Garden', type: 'room', floor: 'outside' },
+      { name: 'Loft', type: 'room', floor: 'loft' }, // intentionally left empty
+      ...STANDARD_SPACES.filter((s) => s.type === 'system'),
     ],
     entries: [...handWritten, ...meterReadings],
     items: demoItems,
@@ -415,8 +457,8 @@ export const DEMO_USERS: FixtureUser[] = [
     // Second household: its records must never appear for participant_001.
     email: 'sarah@mantel.com',
     password: DEMO_PASSWORD,
-    house: { name: 'Flat 2B', address: '2 Example Court, Testville' },
-    extraSpaces: [],
+    house: { name: 'Flat 2B', address: '2 Example Court, Testville', property_type: 'flat' },
+    spaces: STANDARD_SPACES,
     entries: [
       {
         title: 'Isolation marker: neighbour boiler service',

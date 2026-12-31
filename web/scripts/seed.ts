@@ -35,9 +35,14 @@ async function seedUser(user: FixtureUser) {
   await resetUser(pb, user)
 
   const house = await pb.collection('houses').getFirstListItem('')
-  await pb.collection('houses').update(house.id, user.house)
+  const { moved_in, ...details } = user.house
+  await pb.collection('houses').update(house.id, {
+    ...details,
+    moved_in: moved_in ? `${moved_in} 00:00:00.000Z` : '',
+    setup_complete: true, // as if the owner had finished the setup screens
+  })
 
-  for (const space of user.extraSpaces) {
+  for (const space of user.spaces) {
     await pb.collection('spaces').create({ house: house.id, ...space })
   }
   const spaces = new Map((await pb.collection('spaces').getFullList()).map((s) => [s.name as string, s.id]))

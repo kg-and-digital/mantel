@@ -1,15 +1,19 @@
 import { useState, type FormEvent } from 'react'
+import { RoomDetailsFields } from './RoomDetailsFields'
 import { useSaveSpace } from '../lib/entries'
 import { useHouse } from '../lib/house'
+import { roomDetails, roomDraft } from '../lib/rooms'
 import type { Space, SpaceType } from '../lib/types'
 
-/** Inline form to add a space or rename an existing one. */
+/** Inline form to add a space, or edit one: its name, and for rooms the floor and size. */
 export function SpaceForm({ space, onDone }: { space?: Space; onDone: (saved?: Space) => void }) {
   const house = useHouse()
   const save = useSaveSpace()
   const [name, setName] = useState(space?.name ?? '')
   const [type, setType] = useState<SpaceType>(space?.type ?? 'room')
   const [error, setError] = useState<string | null>(null)
+  const [room, setRoom] = useState(roomDraft(space))
+  const [roomError, setRoomError] = useState<{ field: string; message: string } | undefined>()
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -17,9 +21,21 @@ export function SpaceForm({ space, onDone }: { space?: Space; onDone: (saved?: S
       setError('Give this space a name, like Loft or Garden.')
       return
     }
+    const details = roomDetails(room)
+    if ('error' in details && details.error) {
+      setRoomError({ field: details.field, message: details.error })
+      return
+    }
+    setRoomError(undefined)
     if (!house.data) return
     try {
-      const saved = await save.mutateAsync({ id: space?.id, house: house.data.id, name: name.trim(), type })
+      const saved = await save.mutateAsync({
+        id: space?.id,
+        house: house.data.id,
+        name: name.trim(),
+        type,
+        ...(type === 'room' && 'details' in details ? details.details : {}),
+      })
       onDone(saved)
     } catch {
       setError("We couldn't save this space just now. Try again in a moment.")
@@ -61,6 +77,11 @@ export function SpaceForm({ space, onDone }: { space?: Space; onDone: (saved?: S
         </div>
         <p className="mt-2 text-sm text-ink-muted">This can't be changed later.</p>
       </fieldset>
+      )}
+      {type === 'room' && (
+        <div className="mt-5">
+          <RoomDetailsFields id="space-room" value={room} onChange={setRoom} error={roomError} />
+        </div>
       )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-alteration-fg">

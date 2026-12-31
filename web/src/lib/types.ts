@@ -9,16 +9,38 @@ export interface EntryDetails {
   guarantee_until?: string // YYYY-MM-DD
 }
 
+export type PropertyType =
+  | 'detached'
+  | 'semi_detached'
+  | 'terraced'
+  | 'end_terrace'
+  | 'bungalow'
+  | 'flat'
+  | 'maisonette'
+  | 'other'
+
 export interface House extends RecordModel {
   user: string
   name: string
   address: string
+  property_type: '' | PropertyType
+  year_built: number // 0 = not given
+  moved_in: string // PocketBase date, '' = not given
+  uprn: string
+  setup_complete: boolean
 }
+
+export type Floor = 'basement' | 'ground' | 'first' | 'second' | 'third' | 'loft' | 'outside'
 
 export interface Space extends RecordModel {
   house: string
   name: string
   type: SpaceType
+  // Rooms only. Sizes in metres; 0 = not given.
+  floor: '' | Floor
+  length: number
+  width: number
+  height: number
 }
 
 export interface Entry extends RecordModel {

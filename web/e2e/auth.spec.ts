@@ -15,14 +15,14 @@ test('sign up, log out and log back in', async ({ page }) => {
   await page.getByLabel('Password').fill('e2e-password-123')
   await page.getByRole('button', { name: 'Create account' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'My House' })).toBeVisible()
-  await expect(page.getByText('Your house record starts here.')).toBeVisible()
+  // A new account starts by setting up its home (setup.spec.ts goes through it).
+  await expect(page.getByRole('heading', { level: 1, name: 'Set up your home' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page).toHaveURL(/\/login$/)
 
   await logIn(page, email, 'e2e-password-123')
-  await expect(page.getByRole('heading', { level: 1, name: 'My House' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Set up your home' })).toBeVisible()
 })
 
 test('a wrong password gets a calm message', async ({ page }) => {

@@ -4,7 +4,7 @@ Ideas and deferred work that came up while building the MVP. Larger planned feat
 
 ## UX ideas (from MVP review)
 
-- **House and rooms setup wizard.** Signup quietly creates "My House" and 8 default spaces. Replace or follow this with guided onboarding to name the house and choose its rooms and systems.
+- ~~House and rooms setup wizard.~~ Built 31-12-2026: see `foundations/home-setup-spec.md`.
 - **More visual rooms and systems.** The Spaces grid is plain text cards (name and record count). Make it more visual, for example a cover photo per space from its latest attached image, a quiet icon per room or system, or recent-activity hints. Stay within the brand guidelines: calm, user photos as the focal point, no clipart.
 
 ## Infrastructure
@@ -40,8 +40,7 @@ From the validation review on 30-12-2026. Already in place: access rules, server
 - **Sign-up:** decide between invite-only, closed sign-up, or open sign-up with the 2 GB limit per house. Open
   sign-up lets anyone create many accounts, each with 2 GB.
 - **Show file space used**, e.g. "1.2 GB of 2 GB" near uploads, and warn at about 80 %.
-- **Security headers:** a Content-Security-Policy, `X-Content-Type-Options: nosniff` and `frame-ancestors 'none'`,
-  from a PocketBase hook or a Cloudflare rule.
+- ~~Security headers.~~ Done 31-12-2026 (`pocketbase/pb_hooks/security_headers.pb.js`).
 - **Admin dashboard (`/_/`):** put it behind Cloudflare Access, or allow only known IPs, and turn on MFA for superusers.
 - **Rate limits behind Cloudflare:** trust `CF-Connecting-IP` (see Infrastructure), or every visitor shares
   Cloudflare's IPs and they rate-limit each other.

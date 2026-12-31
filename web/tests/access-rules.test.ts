@@ -33,13 +33,19 @@ async function waitForHealth() {
   throw new Error('PocketBase did not start')
 }
 
-async function signUp(email: string) {
+/** A new account; with setUp, its home gets a Kitchen and Heating as the setup screens would create. */
+async function signUp(email: string, { setUp = true } = {}) {
   const client = new PocketBase(URL)
   client.autoCancellation(false)
   const password = 'test-password-123'
   await client.collection('users').create({ email, password, passwordConfirm: password })
   await client.collection('users').authWithPassword(email, password)
   const house = await client.collection('houses').getFirstListItem('')
+  if (setUp) {
+    await client.collection('spaces').create({ house: house.id, name: 'Kitchen', type: 'room' })
+    await client.collection('spaces').create({ house: house.id, name: 'Heating', type: 'system' })
+    await client.collection('houses').update(house.id, { setup_complete: true })
+  }
   return { client, house }
 }
 
@@ -106,18 +112,12 @@ afterAll(() => {
 })
 
 describe('signup seeding', () => {
-  it('creates one house with four rooms and four systems', async () => {
-    const houses = await a.client.collection('houses').getFullList()
+  it('creates one house, not yet set up and with no spaces: the owner picks them', async () => {
+    const c = await signUp('participant_003@example.test', { setUp: false })
+    const houses = await c.client.collection('houses').getFullList()
     expect(houses).toHaveLength(1)
-    expect(houses[0].name).toBe('My House')
-
-    const spaces = await a.client.collection('spaces').getFullList()
-    expect(spaces.filter((s) => s.type === 'room').map((s) => s.name).sort()).toEqual(
-      ['Bathroom', 'Bedroom', 'Kitchen', 'Living Room'],
-    )
-    expect(spaces.filter((s) => s.type === 'system').map((s) => s.name).sort()).toEqual(
-      ['Electrical', 'Exterior/Roof', 'Heating', 'Plumbing'],
-    )
+    expect(houses[0]).toMatchObject({ name: 'My House', setup_complete: false })
+    expect(await c.client.collection('spaces').getFullList()).toHaveLength(0)
   })
 
   it('does not let users create extra houses directly', async () => {
@@ -202,6 +202,48 @@ describe('isolation between users', () => {
     const anon = new PocketBase(URL)
     expect(await anon.collection('houses').getFullList()).toHaveLength(0)
     expect(await anon.collection('entries').getFullList()).toHaveLength(0)
+  })
+})
+
+describe('home and room details', () => {
+  const refused = { status: 400 }
+
+  it('lets owners record home details, within sensible limits', async () => {
+    const saved = await a.client.collection('houses').update(a.house.id, {
+      property_type: 'semi_detached',
+      year_built: 1934,
+      moved_in: '2023-06-16 00:00:00.000Z',
+      uprn: '100000000001',
+    })
+    expect(saved).toMatchObject({ property_type: 'semi_detached', year_built: 1934, uprn: '100000000001' })
+    const update = (data: Record<string, unknown>) => a.client.collection('houses').update(a.house.id, data)
+    await expect(update({ year_built: new Date().getFullYear() + 1 })).rejects.toMatchObject(refused)
+    await expect(update({ moved_in: '1850-01-01 00:00:00.000Z' })).rejects.toMatchObject(refused)
+    await expect(update({ uprn: 'ABC123' })).rejects.toMatchObject(refused)
+    await expect(update({ uprn: '1234567890123' })).rejects.toMatchObject(refused)
+    await expect(update({ property_type: 'castle' })).rejects.toMatchObject(refused)
+  })
+
+  it('gives rooms a floor and size, but not systems', async () => {
+    const room = await a.client.collection('spaces').create({
+      house: a.house.id,
+      name: 'Study',
+      type: 'room',
+      floor: 'first',
+      length: 3,
+      width: 2.5,
+      height: 2.4,
+    })
+    expect(room).toMatchObject({ floor: 'first', length: 3, width: 2.5, height: 2.4 })
+    await expect(a.client.collection('spaces').update(room.id, { length: 101 })).rejects.toMatchObject(refused)
+    await expect(a.client.collection('spaces').update(room.id, { floor: 'attic' })).rejects.toMatchObject(refused)
+    const system = { house: a.house.id, name: 'Solar', type: 'system' }
+    await expect(a.client.collection('spaces').create({ ...system, length: 3 })).rejects.toMatchObject(refused)
+    await expect(a.client.collection('spaces').create({ ...system, floor: 'loft' })).rejects.toMatchObject(refused)
+  })
+
+  it("never lets one household change another's home details", async () => {
+    await expect(b.client.collection('houses').update(a.house.id, { year_built: 1800 })).rejects.toThrow()
   })
 })
 

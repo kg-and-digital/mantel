@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 import { pb } from './pb'
 
@@ -33,5 +34,14 @@ export async function refreshSession() {
     await pb.collection('users').authRefresh()
   } catch {
     pb.authStore.clear()
+  }
+}
+
+/** Log out and forget everything cached for this account. */
+export function useLogOut() {
+  const queryClient = useQueryClient()
+  return () => {
+    pb.authStore.clear()
+    queryClient.clear()
   }
 }

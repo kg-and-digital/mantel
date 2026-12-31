@@ -5,6 +5,7 @@
 // Only the stress account below is touched. Data is generated from a fixed seed, so runs match.
 
 import PocketBase from 'pocketbase'
+import { STANDARD_SPACES } from '../e2e/fixtures.ts'
 import { makePdf, makePhoto } from '../e2e/generate-files.ts'
 import { STRESS_USER } from './stress-user.ts'
 
@@ -81,7 +82,12 @@ async function main() {
   await pb.collection('users').authWithPassword(STRESS_USER.email, STRESS_USER.password)
 
   const house = await pb.collection('houses').getFirstListItem('')
-  await pb.collection('houses').update(house.id, { name: 'Stress Test House', address: '99 Example Road, Testville' })
+  await pb.collection('houses').update(house.id, {
+    name: 'Stress Test House',
+    address: '99 Example Road, Testville',
+    setup_complete: true,
+  })
+  for (const space of STANDARD_SPACES) await pb.collection('spaces').create({ house: house.id, ...space })
   for (const name of ['Hallway', 'Landing', 'Study', 'Utility', 'Garden', 'Loft']) {
     await pb.collection('spaces').create({ house: house.id, name, type: 'room' })
   }

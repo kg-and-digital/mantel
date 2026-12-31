@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 import { formatCost } from '../src/lib/format.ts'
-import { DEMO_USERS, fixtureDate } from './fixtures.ts'
+import { DEMO_USERS, STANDARD_SPACES, fixtureDate } from './fixtures.ts'
 
 export const demo = DEMO_USERS[0]
 export const neighbour = DEMO_USERS[1]
@@ -10,17 +10,33 @@ export async function logIn(page: Page, email: string, password: string) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in', exact: true }).click()
-  await page.waitForURL('/')
+  await page.waitForURL((url) => url.pathname === '/' || url.pathname === '/setup') // a new home starts with setup
 }
 
-/** Sign up a brand-new user through the API, then log in through the UI. */
-export async function logInAsNewUser(page: Page) {
+/**
+ * Sign up a brand-new user through the API, give their home the standard spaces (as if they had been
+ * through the setup screens), then log in through the UI. setup.spec.ts covers the setup screens themselves.
+ */
+export async function logInAsNewUser(page: Page, { setUp = true } = {}) {
   const email = `participant_e2e_${Date.now()}_${Math.random().toString(36).slice(2, 8)}@example.test`
   const password = 'e2e-password-123'
   const res = await page.request.post('/api/collections/users/records', {
     data: { email, password, passwordConfirm: password },
   })
   expect(res.ok()).toBe(true)
+  if (setUp) {
+    const auth = await page.request.post('/api/collections/users/auth-with-password', {
+      data: { identity: email, password },
+    })
+    const headers = { Authorization: (await auth.json()).token as string }
+    const list = await page.request.get('/api/collections/houses/records', { headers })
+    const house = (await list.json()).items[0]
+    for (const space of STANDARD_SPACES) {
+      const created = await page.request.post('/api/collections/spaces/records', { headers, data: { house: house.id, ...space } })
+      expect(created.ok()).toBe(true)
+    }
+    await page.request.patch(`/api/collections/houses/records/${house.id}`, { headers, data: { setup_complete: true } })
+  }
   await logIn(page, email, password)
   return { email, password }
 }

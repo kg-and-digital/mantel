@@ -1,20 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { LayoutGrid, LogOut, Plus, ScrollText } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
-import { pb } from '../lib/pb'
+import { useLogOut } from '../lib/auth'
 
 const NAV = [
   { to: '/', label: 'Timeline', icon: ScrollText, end: true },
   { to: '/spaces', label: 'Spaces', icon: LayoutGrid, end: false },
 ]
-
-function useLogOut() {
-  const queryClient = useQueryClient()
-  return () => {
-    pb.authStore.clear()
-    queryClient.clear()
-  }
-}
 
 export function AppShell() {
   const logOut = useLogOut()
