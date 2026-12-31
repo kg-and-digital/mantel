@@ -179,7 +179,7 @@ function WhatsHere({ space, name, logHere }: { space: string; name: string; logH
         const Icon = THING_ICONS[k.kind]
         return (
           <section key={k.kind} className="mt-8" aria-labelledby={`kind-${k.kind}`}>
-            <h2 id={`kind-${k.kind}`} className="text-lg font-semibold">
+            <h2 id={`kind-${k.kind}`} className="font-display text-2xl tracking-tight">
               {k.plural}
             </h2>
             <ul className="mt-3 space-y-3">

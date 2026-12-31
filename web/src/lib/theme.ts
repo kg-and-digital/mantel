@@ -19,7 +19,7 @@ function read(): ThemeChoice {
 
 /** Point the browser's own colour (phone status bar) at the chosen theme. */
 function syncThemeColour(choice: ThemeChoice) {
-  const colours = { light: '#F9F8F6', dark: '#171412' }
+  const colours = { light: '#F8F5F0', dark: '#1A1512' }
   for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     const own = meta.media.includes('dark') ? 'dark' : 'light'
     meta.content = colours[choice === 'system' ? own : choice]

@@ -43,7 +43,7 @@ function HomeForm({ house }: { house: House }) {
 
       <Appearance />
 
-      <h2 className="mt-10 border-t border-line pt-8 text-lg font-semibold">Your home</h2>
+      <h2 className="mt-10 border-t border-line pt-8 font-display text-2xl tracking-tight">Your home</h2>
       <p className="mt-1 text-sm text-ink-muted">The details you gave when setting up. Change them at any time.</p>
       <form onSubmit={onSubmit} noValidate className="mt-6">
         <HomeDetailsFields value={draft} onChange={setDraft} errors={errors} />
@@ -71,7 +71,7 @@ function Appearance() {
   const theme = useTheme()
   return (
     <section aria-labelledby="appearance" className="mt-8">
-      <h2 id="appearance" className="text-lg font-semibold">
+      <h2 id="appearance" className="font-display text-2xl tracking-tight">
         Appearance
       </h2>
       <p className="mt-1 text-sm text-ink-muted">System follows your phone or computer. Remembered on this device.</p>

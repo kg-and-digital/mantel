@@ -3,6 +3,7 @@ import { Fragment, useState } from 'react'
 import { Link } from 'react-router'
 import { SpaceForm } from '../components/SpaceForm'
 import { countLabel } from '../lib/counts'
+import { spaceIcon } from '../lib/icons'
 import { useSpaces } from '../lib/entries'
 import { useSpaceCounts } from '../lib/totals'
 import { useToast } from '../lib/toast'
@@ -65,7 +66,7 @@ export function SpacesPage() {
               className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 hover:border-line-strong md:p-5"
             >
               <span>
-                <h2 className="font-semibold">Whole house</h2>
+                <h2 className="font-display text-xl leading-tight">Whole house</h2>
                 <span className="mt-1 block text-sm text-ink-muted">Anything that isn’t tied to one room or system</span>
               </span>
               <span className="shrink-0 font-mono text-xs uppercase tracking-wider tabular-nums text-ink-subtle"><Counts text={label('')} /></span>
@@ -82,19 +83,23 @@ export function SpacesPage() {
 function SpaceSection({ title, spaces, label }: { title: string; spaces: Space[]; label: (id: string) => string }) {
   return (
     <section className="mt-10">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="font-display text-2xl tracking-tight">{title}</h2>
       {spaces.length === 0 ? (
         <p className="mt-3 text-sm text-ink-subtle">None yet.</p>
       ) : (
         <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
           {spaces.map((s) => {
+            const Icon = spaceIcon(s)
             return (
               <li key={s.id}>
                 <Link
                   to={`/spaces/${s.id}`}
                   className="block h-full rounded-xl border border-line bg-surface p-4 hover:border-line-strong md:p-5"
                 >
-                  <h3 className="font-semibold">{s.name}</h3>
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-brass-bg text-brass">
+                    <Icon size={18} strokeWidth={1.5} aria-hidden />
+                  </span>
+                  <h3 className="mt-3 font-display text-xl leading-tight">{s.name}</h3>
                   <p className="mt-2 font-mono text-xs uppercase tracking-wider tabular-nums text-ink-subtle">
                     <Counts text={label(s.id)} />
                   </p>
@@ -117,3 +122,4 @@ function Counts({ text }: { text: string }) {
     </Fragment>
   ))
 }
+

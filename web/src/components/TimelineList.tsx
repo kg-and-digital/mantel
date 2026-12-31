@@ -6,6 +6,12 @@ import { groupByMonth } from '../lib/timeline'
 import { EntryCard } from './EntryCard'
 
 /** Month-grouped entries on a rail, with "show older" paging. */
+const DOT: Record<string, string> = {
+  maintenance: 'bg-maintenance-fg',
+  project: 'bg-project-fg',
+  note: 'bg-note-fg',
+}
+
 export function TimelineList({ filters, empty }: { filters: EntryFilters; empty: ReactNode }) {
   const timeline = useTimeline(filters)
   const entries = timeline.data?.pages.flatMap((p) => p.items) ?? []
@@ -24,7 +30,7 @@ export function TimelineList({ filters, empty }: { filters: EntryFilters; empty:
     <>
       {groups.map((group) => (
         <section key={group.key} className="mt-10" aria-labelledby={`month-${group.key}`}>
-          <h2 id={`month-${group.key}`} className="text-lg font-semibold">
+          <h2 id={`month-${group.key}`} className="font-display text-2xl tracking-tight">
             {formatMonth(group.key)}
           </h2>
           {/* Timeline rail: 1px line with a dot per entry */}
@@ -33,8 +39,10 @@ export function TimelineList({ filters, empty }: { filters: EntryFilters; empty:
               <li key={entry.id} className="group relative pl-6">
                 <span
                   aria-hidden
+                  // Dots take their category's colour, so the rail reads as a history at a glance;
+                  // the newest (and a hovered one) is Terracotta.
                   className={`absolute -left-[4.5px] top-6 size-2 rounded-full ${
-                    entry.id === newestId ? 'bg-accent' : 'bg-line-strong group-hover:bg-accent'
+                    entry.id === newestId ? 'bg-accent' : `${DOT[entry.category] ?? 'bg-line-strong'} group-hover:bg-accent`
                   }`}
                 />
                 <EntryCard entry={entry} />

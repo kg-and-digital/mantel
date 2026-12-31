@@ -32,7 +32,7 @@ export function AppShell() {
               className={({ isActive }) =>
                 `relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
                   isActive
-                    ? 'bg-surface-muted font-semibold text-ink before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-accent'
+                    ? 'bg-surface-muted font-semibold text-ink before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brass'
                     : 'text-ink-muted hover:bg-surface-muted'
                 }`
               }
@@ -61,7 +61,7 @@ export function AppShell() {
             to="/settings"
             aria-label="Settings"
             className={({ isActive }) =>
-              `rounded-lg p-2 hover:bg-surface-muted ${isActive ? 'text-accent' : 'text-ink-subtle'}`
+              `rounded-lg p-2 hover:bg-surface-muted ${isActive ? 'text-brass' : 'text-ink-subtle'}`
             }
           >
             <Settings size={18} strokeWidth={1.5} aria-hidden />
@@ -115,7 +115,7 @@ function MobileTab({ to, label, icon: Icon, end }: (typeof NAV)[number]) {
     >
       {({ isActive }) => (
         <>
-          <Icon size={22} strokeWidth={1.5} aria-hidden className={isActive ? 'text-accent' : undefined} />
+          <Icon size={22} strokeWidth={1.5} aria-hidden className={isActive ? 'text-brass' : undefined} />
           {label}
         </>
       )}

@@ -2,8 +2,8 @@ import { expect, test, type Page } from './test.ts'
 import { demo, logIn } from './helpers.ts'
 
 const html = (page: Page) => page.locator('html')
-const LIGHT = 'rgb(249, 248, 246)' // Warm Alabaster
-const DARK = 'rgb(23, 20, 18)' // warm near-black
+const LIGHT = 'rgb(248, 245, 240)' // Warm Alabaster
+const DARK = 'rgb(26, 21, 18)' // walnut near-black
 
 test('dark mode follows the device, and Settings can override it', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -28,7 +28,7 @@ test('dark mode follows the device, and Settings can override it', async ({ page
 
   await page.getByRole('radio', { name: 'Dark' }).click()
   await expect(html(page)).toHaveCSS('background-color', DARK)
-  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', '#171412')
+  await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute('content', '#1A1512')
 })
 
 test('selected chips stay readable in dark mode', async ({ page }) => {

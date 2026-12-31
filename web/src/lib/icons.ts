@@ -85,3 +85,36 @@ export const SYSTEM_ICONS: Record<string, LucideIcon> = {
   Technical: Cpu,
 }
 export const SYSTEM_FALLBACK_ICON: LucideIcon = Wrench
+
+/** Words in a space's name that suggest an icon, checked in order ("Main bedroom" → bed, "Bathroom 2" → bath). */
+const SPACE_KEYWORDS: [RegExp, LucideIcon][] = [
+  [/bed|nursery/, BedDouble],
+  [/bath|en-?suite|shower|wc|toilet|cloak/, Bath],
+  [/kitchen/, CookingPot],
+  [/living|lounge|sitting|snug|family room/, Sofa],
+  [/dining/, Utensils],
+  [/utility|laundry/, WashingMachine],
+  [/study|office/, LampDesk],
+  [/conservatory|sun ?room|orangery/, Sun],
+  [/hall|porch|entrance/, DoorOpen],
+  [/landing/, DoorClosed],
+  [/stair/, Footprints],
+  [/garden|yard|patio/, Trees],
+  [/garage|drive/, Car],
+  [/loft|attic|storage|cellar|basement/, Package],
+  [/shed|workshop|outbuilding/, Warehouse],
+  [/heat|gas|boiler/, Flame],
+  [/plumb|water|drain/, Droplets],
+  [/electric/, Zap],
+  [/roof|exterior|wall/, House],
+  [/vent|air/, Wind],
+  [/security|alarm/, ShieldCheck],
+  [/tech|broadband|network/, Cpu],
+]
+
+/** An icon for any room or system: by its words where they suggest one, else a door or a wrench. */
+export function spaceIcon(space: { name: string; type: 'room' | 'system' }): LucideIcon {
+  const name = space.name.toLowerCase()
+  for (const [pattern, icon] of SPACE_KEYWORDS) if (pattern.test(name)) return icon
+  return space.type === 'room' ? DoorOpen : SYSTEM_FALLBACK_ICON
+}

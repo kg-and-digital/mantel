@@ -25,14 +25,14 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   color-scheme: light;
-  --color-canvas: #f9f8f6;
+  --color-canvas: #f8f5f0;
   --color-surface: #ffffff;
-  --color-surface-muted: #f5f5f4;
-  --color-line: #e7e5e4;
-  --color-line-strong: #d6d3d1;
+  --color-surface-muted: #f3eee7;
+  --color-line: #e6dfd5;
+  --color-line-strong: #d3c8ba;
   --color-ink: #1c1917;
   --color-ink-muted: #57534e;
-  --color-ink-subtle: #78716c;
+  --color-ink-subtle: #706660;
   --color-on-ink: #ffffff;
   --color-accent: #c25e3a;
   --color-accent-hover: #a84e2e;
@@ -46,22 +46,25 @@
   --color-project-fg: #1e5673;
   --color-alteration-bg: #fbf1ec;
   --color-alteration-fg: #9a4324;
-  --color-note-bg: #f5f5f4;
+  --color-note-bg: #f3eee7;
   --color-note-fg: #57534e;
+  --color-brass: #94682e;
+  --color-brass-bg: #f6efe3;
+  --color-brass-fg: #6f4c1c;
 }
 /* Dark: follows the device unless the switch chose Light or Dark (as in the app). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --color-canvas: #171412;
-    --color-surface: #211d1a;
-    --color-surface-muted: #2b2622;
-    --color-line: #3d3631;
-    --color-line-strong: #574e47;
-    --color-ink: #f3efea;
-    --color-ink-muted: #c4bbb2;
-    --color-ink-subtle: #a0968c;
-    --color-on-ink: #171412;
+    --color-canvas: #1a1512;
+    --color-surface: #262019;
+    --color-surface-muted: #30281f;
+    --color-line: #41362b;
+    --color-line-strong: #5c4c3c;
+    --color-ink: #f3ece3;
+    --color-ink-muted: #cdbfb0;
+    --color-ink-subtle: #a89886;
+    --color-on-ink: #1a1512;
     --color-accent: #dc7a53;
     --color-accent-hover: #c86a45;
     --color-button: #a84e2e;
@@ -74,21 +77,24 @@
     --color-project-fg: #a9cbe0;
     --color-alteration-bg: #34211a;
     --color-alteration-fg: #f0a888;
-    --color-note-bg: #2b2622;
-    --color-note-fg: #c4bbb2;
+    --color-note-bg: #30281f;
+    --color-note-fg: #cdbfb0;
+    --color-brass: #c9a46e;
+    --color-brass-bg: #33291b;
+    --color-brass-fg: #e0c294;
   }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-canvas: #171412;
-  --color-surface: #211d1a;
-  --color-surface-muted: #2b2622;
-  --color-line: #3d3631;
-  --color-line-strong: #574e47;
-  --color-ink: #f3efea;
-  --color-ink-muted: #c4bbb2;
-  --color-ink-subtle: #a0968c;
-  --color-on-ink: #171412;
+  --color-canvas: #1a1512;
+  --color-surface: #262019;
+  --color-surface-muted: #30281f;
+  --color-line: #41362b;
+  --color-line-strong: #5c4c3c;
+  --color-ink: #f3ece3;
+  --color-ink-muted: #cdbfb0;
+  --color-ink-subtle: #a89886;
+  --color-on-ink: #1a1512;
   --color-accent: #dc7a53;
   --color-accent-hover: #c86a45;
   --color-button: #a84e2e;
@@ -101,8 +107,11 @@
   --color-project-fg: #a9cbe0;
   --color-alteration-bg: #34211a;
   --color-alteration-fg: #f0a888;
-  --color-note-bg: #2b2622;
-  --color-note-fg: #c4bbb2;
+  --color-note-bg: #30281f;
+  --color-note-fg: #cdbfb0;
+  --color-brass: #c9a46e;
+  --color-brass-bg: #33291b;
+  --color-brass-fg: #e0c294;
 }
 
 * { box-sizing: border-box; }
@@ -220,65 +229,65 @@ ul { margin: 8px 0 0; padding-left: 20px; color: var(--color-ink-muted); }
     <p class="lead">Each swatch shows <strong>light · dark · current theme</strong>. Names are the app's
       <span class="tok" style="display:inline">--color-&lt;name&gt;</span> variables in <span class="tok" style="display:inline">web/src/index.css</span>.
       Terracotta covers less than 10% of a screen and never colours paragraphs. Dark mode is <em>warm paper at night</em>:
-      warm near-blacks, never cold grey, blue-black or neon.</p>
+      walnut and umber, never cold grey, blue-black or neon. Three warm notes: Terracotta for action, Sage for calm, Brass for material.</p>
     <p class="legend"><span>Left: light</span><span>Middle: dark</span><span>Right: current theme</span></p>
 <h3>Grounds and lines</h3>
 <div class="swatches">
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#f9f8f6"></span><span class="half" style="background:#171412"></span><span class="live" style="background:var(--color-canvas)"></span></div>
+    <div class="chips"><span class="half" style="background:#f8f5f0"></span><span class="half" style="background:#1a1512"></span><span class="live" style="background:var(--color-canvas)"></span></div>
     <p class="tok">canvas</p>
-    <p class="hex">#F9F8F6 · #171412</p>
-    <p class="use">Warm Alabaster. Page background and the outer app shell. Dark: warm near-black, never blue-black.</p>
+    <p class="hex">#F8F5F0 · #1A1512</p>
+    <p class="use">Warm Alabaster. Page background and the outer app shell. Dark: walnut near-black, never blue-black.</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#ffffff"></span><span class="half" style="background:#211d1a"></span><span class="live" style="background:var(--color-surface)"></span></div>
+    <div class="chips"><span class="half" style="background:#ffffff"></span><span class="half" style="background:#262019"></span><span class="live" style="background:var(--color-surface)"></span></div>
     <p class="tok">surface</p>
-    <p class="hex">#FFFFFF · #211D1A</p>
-    <p class="use">Paper White. Cards, modals, drawers and input fields, on canvas.</p>
+    <p class="hex">#FFFFFF · #262019</p>
+    <p class="use">Paper White. Cards, modals, drawers and input fields, on canvas. Dark: warm umber.</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#f5f5f4"></span><span class="half" style="background:#2b2622"></span><span class="live" style="background:var(--color-surface-muted)"></span></div>
+    <div class="chips"><span class="half" style="background:#f3eee7"></span><span class="half" style="background:#30281f"></span><span class="live" style="background:var(--color-surface-muted)"></span></div>
     <p class="tok">surface-muted</p>
-    <p class="hex">#F5F5F4 · #2B2622</p>
+    <p class="hex">#F3EEE7 · #30281F</p>
     <p class="use">Soft Linen. Hover states, inactive pills, PDF rows, icon boxes, the tab track.</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#e7e5e4"></span><span class="half" style="background:#3d3631"></span><span class="live" style="background:var(--color-line)"></span></div>
+    <div class="chips"><span class="half" style="background:#e6dfd5"></span><span class="half" style="background:#41362b"></span><span class="live" style="background:var(--color-line)"></span></div>
     <p class="tok">line</p>
-    <p class="hex">#E7E5E4 · #3D3631</p>
+    <p class="hex">#E6DFD5 · #41362B</p>
     <p class="use">Hairline Stone. 1px borders on cards, inputs and dividers. Mantel uses hairlines, not shadows.</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#d6d3d1"></span><span class="half" style="background:#574e47"></span><span class="live" style="background:var(--color-line-strong)"></span></div>
+    <div class="chips"><span class="half" style="background:#d3c8ba"></span><span class="half" style="background:#5c4c3c"></span><span class="live" style="background:var(--color-line-strong)"></span></div>
     <p class="tok">line-strong</p>
-    <p class="hex">#D6D3D1 · #574E47</p>
+    <p class="hex">#D3C8BA · #5C4C3C</p>
     <p class="use">Hover borders, dashed drop zones and timeline dots at rest.</p>
   </div>
 </div>
 <h3>Text</h3>
 <div class="swatches">
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#1c1917"></span><span class="half" style="background:#f3efea"></span><span class="live" style="background:var(--color-ink)"></span></div>
+    <div class="chips"><span class="half" style="background:#1c1917"></span><span class="half" style="background:#f3ece3"></span><span class="live" style="background:var(--color-ink)"></span></div>
     <p class="tok">ink</p>
-    <p class="hex">#1C1917 · #F3EFEA</p>
-    <p class="use">Deep Charcoal. Body copy, titles, strong labels; also the fill of selected chips and tiles. 17.5:1 on surface (light), 14.6:1 (dark).</p>
+    <p class="hex">#1C1917 · #F3ECE3</p>
+    <p class="use">Deep Charcoal. Body copy, titles, strong labels; also the fill of selected chips and tiles. 17.5:1 on surface (light), 13.8:1 (dark).</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#57534e"></span><span class="half" style="background:#c4bbb2"></span><span class="live" style="background:var(--color-ink-muted)"></span></div>
+    <div class="chips"><span class="half" style="background:#57534e"></span><span class="half" style="background:#cdbfb0"></span><span class="live" style="background:var(--color-ink-muted)"></span></div>
     <p class="tok">ink-muted</p>
-    <p class="hex">#57534E · #C4BBB2</p>
-    <p class="use">Warm Slate. Secondary descriptions, note previews, help text. 7.6:1 on surface (light), 8.8:1 (dark).</p>
+    <p class="hex">#57534E · #CDBFB0</p>
+    <p class="use">Warm Slate. Secondary descriptions, note previews, help text. 7.6:1 on surface (light), 9.0:1 (dark).</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#78716c"></span><span class="half" style="background:#a0968c"></span><span class="live" style="background:var(--color-ink-subtle)"></span></div>
+    <div class="chips"><span class="half" style="background:#706660"></span><span class="half" style="background:#a89886"></span><span class="live" style="background:var(--color-ink-subtle)"></span></div>
     <p class="tok">ink-subtle</p>
-    <p class="hex">#78716C · #A0968C</p>
-    <p class="use">Muted Sand. Metadata labels, captions, icon strokes, placeholders. 4.8:1 on surface (light), 5.8:1 (dark). FLAG: only 4.4:1 on surface-muted in light, so keep it off muted grounds for small text (dark: 5.2:1, fine).</p>
+    <p class="hex">#706660 · #A89886</p>
+    <p class="use">Muted Sand. Metadata labels, captions, icon strokes, placeholders. 5.6:1 on surface and 4.8:1 on surface-muted (light); 5.8:1 and 5.2:1 (dark).</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#ffffff"></span><span class="half" style="background:#171412"></span><span class="live" style="background:var(--color-on-ink)"></span></div>
+    <div class="chips"><span class="half" style="background:#ffffff"></span><span class="half" style="background:#1a1512"></span><span class="live" style="background:var(--color-on-ink)"></span></div>
     <p class="tok">on-ink</p>
-    <p class="hex">#FFFFFF · #171412</p>
+    <p class="hex">#FFFFFF · #1A1512</p>
     <p class="use">Text and icons on an ink fill (selected chips and tiles). Inverts in dark so a light chip carries dark text, never white on light.</p>
   </div>
 </div>
@@ -321,6 +330,27 @@ ul { margin: 8px 0 0; padding-left: 20px; color: var(--color-ink-muted); }
     <p class="use">Sage Green. Calm confirmation: the tick in a saved toast, the routine checkbox.</p>
   </div>
 </div>
+<h3>Brass</h3>
+<div class="swatches">
+  <div class="swatch">
+    <div class="chips"><span class="half" style="background:#94682e"></span><span class="half" style="background:#c9a46e"></span><span class="live" style="background:var(--color-brass)"></span></div>
+    <p class="tok">brass</p>
+    <p class="hex">#94682E · #C9A46E</p>
+    <p class="use">Brass: the material accent (oak, brass, warm timber). Icons on room and system cards and the active navigation marker; 3:1+ as a graphic in both themes. Never body text.</p>
+  </div>
+  <div class="swatch">
+    <div class="chips"><span class="half" style="background:#f6efe3"></span><span class="half" style="background:#33291b"></span><span class="live" style="background:var(--color-brass-bg)"></span></div>
+    <p class="tok">brass-bg</p>
+    <p class="hex">#F6EFE3 · #33291B</p>
+    <p class="use">Brass tint: background of routine tags and of icon boxes on room and system cards.</p>
+  </div>
+  <div class="swatch">
+    <div class="chips"><span class="half" style="background:#6f4c1c"></span><span class="half" style="background:#e0c294"></span><span class="live" style="background:var(--color-brass-fg)"></span></div>
+    <p class="tok">brass-fg</p>
+    <p class="hex">#6F4C1C · #E0C294</p>
+    <p class="use">Brass text on brass-bg (the Routine tag): 6.7:1 (light), 8.4:1 (dark).</p>
+  </div>
+</div>
 <h3>Category tints</h3>
 <div class="swatches">
   <div class="swatch">
@@ -348,15 +378,15 @@ ul { margin: 8px 0 0; padding-left: 20px; color: var(--color-ink-muted); }
     <p class="use">Project tag text on project-bg: 7.3:1 (light), 8.6:1 (dark).</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#f5f5f4"></span><span class="half" style="background:#2b2622"></span><span class="live" style="background:var(--color-note-bg)"></span></div>
+    <div class="chips"><span class="half" style="background:#f3eee7"></span><span class="half" style="background:#30281f"></span><span class="live" style="background:var(--color-note-bg)"></span></div>
     <p class="tok">note-bg</p>
-    <p class="hex">#F5F5F4 · #2B2622</p>
+    <p class="hex">#F3EEE7 · #30281F</p>
     <p class="use">Note tag background (Soft Linen).</p>
   </div>
   <div class="swatch">
-    <div class="chips"><span class="half" style="background:#57534e"></span><span class="half" style="background:#c4bbb2"></span><span class="live" style="background:var(--color-note-fg)"></span></div>
+    <div class="chips"><span class="half" style="background:#57534e"></span><span class="half" style="background:#cdbfb0"></span><span class="live" style="background:var(--color-note-fg)"></span></div>
     <p class="tok">note-fg</p>
-    <p class="hex">#57534E · #C4BBB2</p>
+    <p class="hex">#57534E · #CDBFB0</p>
     <p class="use">Note tag text on note-bg: 7.0:1 (light), 7.9:1 (dark).</p>
   </div>
   <div class="swatch">
@@ -468,10 +498,10 @@ ul { margin: 8px 0 0; padding-left: 20px; color: var(--color-ink-muted); }
 
     <h3>Timeline</h3>
     <div class="panel">
-      <p class="caption">October 2026</p>
+      <p style="margin:0 0 12px;font:400 24px/1.2 var(--font-display);letter-spacing:-0.025em">October 2026</p>
       <div class="rail">
-        <div class="item"><span class="dot new"></span><div class="card"><div class="body"><p class="title">Annual boiler service</p><div class="meta"><span class="stamp">14 OCT 2026</span><span class="badge maintenance">Maintenance</span><span>Heating</span></div></div><span class="cost">£95.00</span></div></div>
-        <div class="item"><span class="dot"></span><div class="card"><div class="body"><p class="title">Kitchen repainted</p><div class="meta"><span class="stamp">02 OCT 2026</span><span class="badge project">Project</span><span>Kitchen</span></div></div><span class="cost">£340.00</span></div></div>
+        <div class="item"><span class="dot new"></span><div class="card"><div class="body"><p class="title">Annual boiler service</p><div class="meta"><span class="stamp">14 OCT 2026</span><span class="badge maintenance">Maintenance</span><span class="badge" style="background:var(--color-brass-bg);color:var(--color-brass-fg)">Routine</span><span>Heating</span></div></div><span class="cost">£95.00</span></div></div>
+        <div class="item"><span class="dot" style="background:var(--color-project-fg)"></span><div class="card"><div class="body"><p class="title">Kitchen repainted</p><div class="meta"><span class="stamp">02 OCT 2026</span><span class="badge project">Project</span><span>Kitchen</span></div></div><span class="cost">£340.00</span></div></div>
       </div>
     </div>
 

@@ -14,20 +14,25 @@
   --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  --color-canvas: #f9f8f6;
+  --color-canvas: #f8f5f0;
   --color-surface: #ffffff;
-  --color-surface-muted: #f5f5f4;
-  --color-line: #e7e5e4;
+  --color-surface-muted: #f3eee7;
+  --color-line: #e6dfd5;
   /* Hover borders, dashed drop zones, timeline dots */
-  --color-line-strong: #d6d3d1;
+  --color-line-strong: #d3c8ba;
   --color-ink: #1c1917;
   --color-ink-muted: #57534e;
-  --color-ink-subtle: #78716c;
+  --color-ink-subtle: #706660;
   /* Text and icons on an ink background (selected chips and tiles) */
   --color-on-ink: #ffffff;
   --color-accent: #c25e3a;
   --color-accent-hover: #a84e2e;
   --color-sage: #4a6b5d;
+  /* Brass: the material accent (oak, brass, warm timber). Sparing: the active nav marker, routine tags,
+     icons on room and system cards. Icons in brass; brass text only as brass-fg on brass-bg. */
+  --color-brass: #94682e;
+  --color-brass-bg: #f6efe3;
+  --color-brass-fg: #6f4c1c;
   /* Buttons with white text: Kiln Terracotta passes WCAG AA (5.5:1); #c25e3a is only 4.2:1 */
   --color-button: #a84e2e;
   --color-button-hover: #8f4125;
@@ -41,12 +46,12 @@
   --color-alteration-bg: #fbf1ec;
   --color-alteration-fg: #9a4324;
   /* alteration-fg doubles as the calm error-text colour */
-  --color-note-bg: #f5f5f4;
+  --color-note-bg: #f3eee7;
   --color-note-fg: #57534e;
 }
 
 /*
- * Dark mode (foundations/brand-guidelines.md, "Dark mode"): warm near-black paper, never cold or neon.
+ * Dark mode (foundations/brand-guidelines.md, "Dark mode"): walnut and umber, warm paper at night; never cold or neon.
  * Follows the device unless Settings → Appearance chose Light or Dark (html[data-theme], set by
  * public/theme.js before the page draws). The same values appear twice: once for the device setting,
  * once for the explicit choice.
@@ -54,15 +59,15 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --color-canvas: #171412;
-    --color-surface: #211d1a;
-    --color-surface-muted: #2b2622;
-    --color-line: #3d3631;
-    --color-line-strong: #574e47;
-    --color-ink: #f3efea;
-    --color-ink-muted: #c4bbb2;
-    --color-ink-subtle: #a0968c;
-    --color-on-ink: #171412;
+    --color-canvas: #1a1512;
+    --color-surface: #262019;
+    --color-surface-muted: #30281f;
+    --color-line: #41362b;
+    --color-line-strong: #5c4c3c;
+    --color-ink: #f3ece3;
+    --color-ink-muted: #cdbfb0;
+    --color-ink-subtle: #a89886;
+    --color-on-ink: #1a1512;
     --color-accent: #dc7a53;
     --color-accent-hover: #c86a45;
     --color-sage: #8fb5a2;
@@ -72,21 +77,24 @@
     --color-project-fg: #a9cbe0;
     --color-alteration-bg: #34211a;
     --color-alteration-fg: #f0a888;
-    --color-note-bg: #2b2622;
-    --color-note-fg: #c4bbb2;
+    --color-note-bg: #30281f;
+    --color-note-fg: #cdbfb0;
+    --color-brass: #c9a46e;
+    --color-brass-bg: #33291b;
+    --color-brass-fg: #e0c294;
   }
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-canvas: #171412;
-  --color-surface: #211d1a;
-  --color-surface-muted: #2b2622;
-  --color-line: #3d3631;
-  --color-line-strong: #574e47;
-  --color-ink: #f3efea;
-  --color-ink-muted: #c4bbb2;
-  --color-ink-subtle: #a0968c;
-  --color-on-ink: #171412;
+  --color-canvas: #1a1512;
+  --color-surface: #262019;
+  --color-surface-muted: #30281f;
+  --color-line: #41362b;
+  --color-line-strong: #5c4c3c;
+  --color-ink: #f3ece3;
+  --color-ink-muted: #cdbfb0;
+  --color-ink-subtle: #a89886;
+  --color-on-ink: #1a1512;
   --color-accent: #dc7a53;
   --color-accent-hover: #c86a45;
   --color-sage: #8fb5a2;
@@ -96,8 +104,11 @@
   --color-project-fg: #a9cbe0;
   --color-alteration-bg: #34211a;
   --color-alteration-fg: #f0a888;
-  --color-note-bg: #2b2622;
-  --color-note-fg: #c4bbb2;
+  --color-note-bg: #30281f;
+  --color-note-fg: #cdbfb0;
+  --color-brass: #c9a46e;
+  --color-brass-bg: #33291b;
+  --color-brass-fg: #e0c294;
 }
 :root[data-theme='light'] {
   color-scheme: light;

@@ -55,7 +55,7 @@ export function EntryDetailPage() {
             </span>
             <CategoryBadge category={entry.data.category} />
             {entry.data.routine && (
-              <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-muted">Routine</span>
+              <span className="rounded-full bg-brass-bg px-2.5 py-0.5 text-xs font-medium text-brass-fg">Routine</span>
             )}
             {entry.data.expand?.space && (
               <span className="text-sm text-ink-muted">{entry.data.expand.space.name}</span>
