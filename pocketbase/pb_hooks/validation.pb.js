@@ -3,6 +3,22 @@
 // Checks that hold however a record arrives (the app, a script, or someone calling the API directly).
 // Limits live in limits.js. Each throws a 400 naming the field; nothing is saved.
 
+// Records and things: a linked space must belong to the same house. The update rules only see the
+// stored space, not the one being sent, so this checks the new value on every save.
+onRecordValidate((e) => {
+  const spaceId = e.record.getString("space");
+  if (spaceId) {
+    let space = null;
+    try {
+      space = e.app.findRecordById("spaces", spaceId);
+    } catch (_) {}
+    if (!space || space.getString("house") !== e.record.getString("house")) {
+      throw new ValidationError("space", "Pick a space from this home.");
+    }
+  }
+  e.next();
+}, "entries", "items");
+
 // Records: date range, cost ceiling, and the shape of details.
 onRecordValidate((e) => {
   const { LIMITS, checkDetails, isDateBetween, daysFromToday } = require(`${__hooks}/limits.js`);

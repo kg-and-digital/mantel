@@ -182,6 +182,20 @@ describe('isolation between users', () => {
     ).rejects.toThrow()
   })
 
+  it("blocks B from moving an entry or thing to A's space on update", async () => {
+    const bc = b.client
+    const entry = await bc.collection('entries').create({ house: b.house.id, title: 'x', entry_date: '2026-01-01', category: 'note' })
+    const item = await bc.collection('items').create({ house: b.house.id, kind: 'finish', name: 'x' })
+
+    await expect(bc.collection('entries').update(entry.id, { space: aSpaceId })).rejects.toMatchObject({ status: 400 })
+    await expect(bc.collection('items').update(item.id, { space: aSpaceId })).rejects.toMatchObject({ status: 400 })
+
+    expect((await bc.collection('entries').getOne(entry.id)).space).toBe('')
+    expect((await bc.collection('items').getOne(item.id)).space).toBe('')
+    await bc.collection('entries').delete(entry.id)
+    await bc.collection('items').delete(item.id)
+  })
+
   it('blocks moving records between houses', async () => {
     await expect(a.client.collection('entries').update(aEntryId, { house: b.house.id })).rejects.toThrow()
     await expect(a.client.collection('houses').update(a.house.id, { user: b.client.authStore.record!.id })).rejects.toThrow()
