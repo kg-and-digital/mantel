@@ -34,7 +34,7 @@ export function TimelineList({ filters, empty }: { filters: EntryFilters; empty:
                 <span
                   aria-hidden
                   className={`absolute -left-[4.5px] top-6 size-2 rounded-full ${
-                    entry.id === newestId ? 'bg-accent' : 'bg-stone-300 group-hover:bg-accent'
+                    entry.id === newestId ? 'bg-accent' : 'bg-line-strong group-hover:bg-accent'
                   }`}
                 />
                 <EntryCard entry={entry} />

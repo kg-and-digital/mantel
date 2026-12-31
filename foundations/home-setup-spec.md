@@ -18,8 +18,8 @@ saved until **Finish** (leaving part-way starts again next time; Finish is safe 
    with feet and inches in brackets and the floor area, e.g. `4.20 × 3.60 m (13′9″ × 11′10″) · 15.1 m² (163 ft²)`.
    No floor (removed 31-12-2026 to keep entry short; people can put it in the room's name).
 
-Afterwards: a room's page shows that line; **Edit room** changes its name and size; Spaces has
-**Edit home details** (`/home`).
+Afterwards: a room's page shows that line; **Edit room** changes its name and size; home details are viewed and
+changed in **Settings** (`/settings`; sidebar on desktop, gear icon in the top bar on phones).
 
 ## Data
 - `houses`: `property_type`, `year_built`, `moved_in`, `uprn`, `setup_complete` (migration 1798560000).

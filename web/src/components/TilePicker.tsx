@@ -97,7 +97,7 @@ function Tile(props: { icon: LucideIcon; label: string; hint: string; tint: stri
         type="button"
         onClick={props.onPick}
         aria-pressed={props.selected || undefined}
-        className={`flex h-full w-full items-center gap-4 rounded-xl border bg-surface p-4 text-left hover:border-stone-300 ${
+        className={`flex h-full w-full items-center gap-4 rounded-xl border bg-surface p-4 text-left hover:border-line-strong ${
           props.selected ? 'border-ink' : 'border-line'
         }`}
       >

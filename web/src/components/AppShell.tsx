@@ -1,10 +1,11 @@
-import { LayoutGrid, LogOut, Plus, ScrollText } from 'lucide-react'
+import { LayoutGrid, LogOut, Plus, ScrollText, Settings } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { useLogOut } from '../lib/auth'
 
 const NAV = [
   { to: '/', label: 'Timeline', icon: ScrollText, end: true },
   { to: '/spaces', label: 'Spaces', icon: LayoutGrid, end: false },
+  { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ]
 
 export function AppShell() {
@@ -54,14 +55,26 @@ export function AppShell() {
       {/* Mobile top bar */}
       <header className="flex items-center justify-between px-5 pt-5 md:hidden">
         <p className="font-display text-xl tracking-tight">Mantel</p>
-        <button
-          type="button"
-          onClick={logOut}
-          aria-label="Log out"
-          className="rounded-lg p-2 text-ink-subtle hover:bg-surface-muted"
-        >
-          <LogOut size={18} strokeWidth={1.5} aria-hidden />
-        </button>
+        <div className="flex items-center gap-1">
+          {/* The bottom bar keeps Timeline | + | Spaces; Settings lives up here on phones. */}
+          <NavLink
+            to="/settings"
+            aria-label="Settings"
+            className={({ isActive }) =>
+              `rounded-lg p-2 hover:bg-surface-muted ${isActive ? 'text-accent' : 'text-ink-subtle'}`
+            }
+          >
+            <Settings size={18} strokeWidth={1.5} aria-hidden />
+          </NavLink>
+          <button
+            type="button"
+            onClick={logOut}
+            aria-label="Log out"
+            className="rounded-lg p-2 text-ink-subtle hover:bg-surface-muted"
+          >
+            <LogOut size={18} strokeWidth={1.5} aria-hidden />
+          </button>
+        </div>
       </header>
 
       <div className="min-w-0 flex-1 pb-28 md:pb-12">

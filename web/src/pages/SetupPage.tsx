@@ -429,11 +429,11 @@ function Tile({ label, icon: Icon, on, onClick }: { label: string; icon?: Lucide
       aria-pressed={on}
       onClick={onClick}
       className={`flex items-center gap-3 rounded-xl border p-3 text-left text-[0.9375rem] font-medium ${
-        on ? 'border-ink bg-ink text-white' : 'border-line bg-surface text-ink hover:border-stone-300'
+        on ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-ink hover:border-line-strong'
       }`}
     >
       {Icon && (
-        <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-white/15' : 'bg-surface-muted text-ink-muted'}`}>
+        <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${on ? 'bg-on-ink/15' : 'bg-surface-muted text-ink-muted'}`}>
           <Icon size={20} strokeWidth={1.5} aria-hidden />
         </span>
       )}

@@ -142,7 +142,7 @@ function WhatsHere({ space, name, logHere }: { space: string; name: string; logH
   const add = (
     <Link
       to={logHere}
-      className="mt-8 flex h-11 items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-300 text-sm font-medium text-ink-muted hover:text-ink"
+      className="mt-8 flex h-11 items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong text-sm font-medium text-ink-muted hover:text-ink"
     >
       <Plus size={16} strokeWidth={1.5} aria-hidden />
       Add something to {name}
@@ -189,7 +189,7 @@ function WhatsHere({ space, name, logHere }: { space: string; name: string; logH
                   <li key={item.id}>
                     <Link
                       to={`/things/${item.id}`}
-                      className="flex items-center gap-4 rounded-xl border border-line bg-surface p-4 hover:border-stone-300 md:p-5"
+                      className="flex items-center gap-4 rounded-xl border border-line bg-surface p-4 hover:border-line-strong md:p-5"
                     >
                       <span className="flex size-11 shrink-0 items-center justify-center rounded-md border border-line bg-surface-muted text-ink-subtle">
                         <Icon size={20} strokeWidth={1.5} aria-hidden />
@@ -220,7 +220,7 @@ function Measurements({ space, name }: { space: string; name: string }) {
   const add = (
     <Link
       to={addTo}
-      className="mt-8 flex h-11 items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-300 text-sm font-medium text-ink-muted hover:text-ink"
+      className="mt-8 flex h-11 items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong text-sm font-medium text-ink-muted hover:text-ink"
     >
       <Plus size={16} strokeWidth={1.5} aria-hidden />
       Add a measurement

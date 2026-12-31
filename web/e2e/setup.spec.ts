@@ -133,16 +133,28 @@ test('room details can be skipped in setup and added later', async ({ page }) =>
   await expect(page.getByText('3.00 × 2.50 m (9′10″ × 8′2″) · 7.5 m² (81 ft²) · 2.40 m ceiling (7′10″)')).toBeVisible()
 })
 
-test('home details can be edited from Spaces', async ({ page }) => {
+test('home details are shown and checked in Settings', async ({ page }) => {
   await logIn(page, demo.email, demo.password)
-  await page.getByRole('link', { name: 'Spaces' }).click()
-  await page.getByRole('link', { name: 'Edit home details' }).click()
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   await expect(page.getByLabel('Name')).toHaveValue(demo.house.name)
   await expect(page.getByRole('radio', { name: 'Semi-detached' })).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByLabel('Year built')).toHaveValue('1934')
   await page.getByLabel('Year built').fill('3000')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText(/Enter a year like 1930, up to \d{4}/)).toBeVisible()
-  await page.getByRole('link', { name: 'Cancel' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Spaces' })).toBeVisible()
+})
+
+test('home details can be changed in Settings', async ({ page }) => {
+  await logInAsNewUser(page)
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await page.getByLabel('Name').fill('Hazel Cottage')
+  await page.getByRole('radio', { name: 'Bungalow' }).click()
+  await page.getByLabel('Year built').fill('1961')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('status')).toContainText('Home details saved')
+  await page.reload()
+  await expect(page.getByRole('radio', { name: 'Bungalow' })).toHaveAttribute('aria-checked', 'true')
+  await page.getByRole('link', { name: 'Timeline' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Hazel Cottage' })).toBeVisible()
 })

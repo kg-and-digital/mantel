@@ -47,7 +47,7 @@ export function UploadZone({ existing, removed, onToggleRemoved, pending, prepar
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={`mt-1.5 rounded-xl border border-dashed p-5 text-center ${
-          dragging ? 'border-accent bg-surface-muted' : 'border-stone-300 bg-surface'
+          dragging ? 'border-accent bg-surface-muted' : 'border-line-strong bg-surface'
         }`}
       >
         <p className="text-[0.9375rem] text-ink-muted">Add photos, receipts, or PDF manuals</p>

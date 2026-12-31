@@ -111,7 +111,7 @@ export function ItemPage() {
                     type="button"
                     onClick={onDelete}
                     disabled={remove.isPending}
-                    className="rounded-lg bg-alteration-fg px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-70"
+                    className="rounded-lg bg-danger px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-70"
                   >
                     {remove.isPending ? 'Removing...' : 'Remove'}
                   </button>

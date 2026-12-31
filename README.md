@@ -1,7 +1,8 @@
 # Mantel
 
 A calm digital logbook for a home: repairs, alterations, receipts and manuals in one chronological record.
-Specs live in [`foundations/`](foundations/).
+Specs live in [`foundations/`](foundations/). To review the brand (colours in light and dark, type, components), open
+[`foundations/brand.html`](foundations/brand.html) in a browser.
 
 ## Stack
 - **Backend:** [PocketBase](https://pocketbase.io) 0.40 (SQLite, auth, file storage, access rules) in `pocketbase/`

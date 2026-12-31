@@ -68,7 +68,7 @@ export function SpaceForm({ space, onDone }: { space?: Space; onDone: (saved?: S
               aria-checked={type === t}
               onClick={() => setType(t)}
               className={`rounded-full border px-3.5 py-1.5 text-sm ${
-                type === t ? 'border-ink bg-ink font-semibold text-white' : 'border-line bg-surface-muted text-ink-muted'
+                type === t ? 'border-ink bg-ink font-semibold text-on-ink' : 'border-line bg-surface-muted text-ink-muted'
               }`}
             >
               {t === 'room' ? 'Room' : 'System'}

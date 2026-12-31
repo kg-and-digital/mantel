@@ -25,7 +25,7 @@ export function Choice(props: {
               // Tapping the selected option again clears it, unless a choice is required.
               onClick={() => props.onChange(selected && !props.required ? '' : o.value)}
               className={`rounded-full border px-3.5 py-1.5 text-sm ${
-                selected ? 'border-ink bg-ink font-semibold text-white' : 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
+                selected ? 'border-ink bg-ink font-semibold text-on-ink' : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
               }`}
             >
               {o.label}

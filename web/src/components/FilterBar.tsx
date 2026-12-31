@@ -32,8 +32,8 @@ export function FilterBar({ filters, onChange }: { filters: EntryFilters; onChan
   const rooms = spaces.data?.filter((s) => s.type === 'room') ?? []
   const systems = spaces.data?.filter((s) => s.type === 'system') ?? []
   const chip = 'shrink-0 rounded-full border px-3.5 py-1.5 text-sm'
-  const on = 'border-ink bg-ink font-semibold text-white'
-  const off = 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
+  const on = 'border-ink bg-ink font-semibold text-on-ink'
+  const off = 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
   const spaceName = spaces.data?.find((s) => s.id === filters.space)?.name
 
   return (

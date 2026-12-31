@@ -7,8 +7,8 @@ import { AuthPage } from './pages/AuthPage'
 import { EntryDetailPage } from './pages/EntryDetailPage'
 import { EntryFormPage } from './pages/EntryFormPage'
 import { ItemFormPage } from './pages/ItemFormPage'
-import { HomePage } from './pages/HomePage'
 import { ItemPage } from './pages/ItemPage'
+import { SettingsPage } from './pages/SettingsPage'
 import { SetupPage } from './pages/SetupPage'
 import { SpaceDetailPage } from './pages/SpaceDetailPage'
 import { SpacesPage } from './pages/SpacesPage'
@@ -37,7 +37,8 @@ const router = createBrowserRouter([
       { path: '/entries/new', element: <EntryFormPage /> },
       { path: '/entries/:id', element: <EntryDetailPage /> },
       { path: '/entries/:id/edit', element: <EntryFormPage /> },
-      { path: '/home', element: <HomePage /> },
+      { path: '/settings', element: <SettingsPage /> },
+      { path: '/home', element: <Navigate to="/settings" replace /> },
       { path: '/spaces', element: <SpacesPage /> },
       { path: '/spaces/:id', element: <SpaceDetailPage /> },
       { path: '/things/new', element: <ItemFormPage /> },

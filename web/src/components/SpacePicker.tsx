@@ -3,8 +3,8 @@ import { useSpaces } from '../lib/entries'
 import type { Space } from '../lib/types'
 
 const chip = 'rounded-full border px-3.5 py-1.5 text-sm'
-const on = 'border-ink bg-ink font-semibold text-white'
-const off = 'border-line bg-surface text-ink-muted hover:border-stone-300 hover:text-ink'
+const on = 'border-ink bg-ink font-semibold text-on-ink'
+const off = 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
 
 /**
  * Space chips grouped as Rooms and Systems. '' means the whole house.

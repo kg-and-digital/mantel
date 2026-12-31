@@ -28,9 +28,6 @@ export function SpacesPage() {
         <div>
           <h1 className="font-display text-3xl leading-tight tracking-tight md:text-4xl">Spaces</h1>
           <p className="mt-2 text-[0.9375rem] text-ink-muted">Records grouped by room and system.</p>
-          <Link to="/home" className="mt-2 inline-block text-sm text-ink-muted underline underline-offset-4 hover:text-ink">
-            Edit home details
-          </Link>
         </div>
         {!adding && (
           <button
@@ -65,7 +62,7 @@ export function SpacesPage() {
           <section className="mt-10">
             <Link
               to="/spaces/whole-house"
-              className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 hover:border-stone-300 md:p-5"
+              className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface p-4 hover:border-line-strong md:p-5"
             >
               <span>
                 <h2 className="font-semibold">Whole house</h2>
@@ -95,7 +92,7 @@ function SpaceSection({ title, spaces, label }: { title: string; spaces: Space[]
               <li key={s.id}>
                 <Link
                   to={`/spaces/${s.id}`}
-                  className="block h-full rounded-xl border border-line bg-surface p-4 hover:border-stone-300 md:p-5"
+                  className="block h-full rounded-xl border border-line bg-surface p-4 hover:border-line-strong md:p-5"
                 >
                   <h3 className="font-semibold">{s.name}</h3>
                   <p className="mt-2 font-mono text-xs uppercase tracking-wider tabular-nums text-ink-subtle">

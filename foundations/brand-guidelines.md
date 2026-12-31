@@ -45,6 +45,38 @@ Use soft, low-saturation tints with high-contrast text — never solid neon pill
 * Terracotta should occupy **less than 10%** of any screen. If everything is accented, nothing feels anchored.
 * **Buttons with white text use Kiln Terracotta (`#A84E2E`)**, hover `#8F4125`. White on `#C25E3A` is only 4.2:1, below the 4.5:1 WCAG AA minimum for text. Terracotta `#C25E3A` stays for graphics, which need 3:1: the icon-only `+` button, focus rings, the active nav marker and timeline dots.
 
+### Supporting tokens (added in the build)
+* **Line strong** `#D6D3D1` (stone-300): hover borders, dashed drop zones, timeline dots.
+* **On ink** `#FFFFFF`: text and icons on an ink background (selected chips and tiles).
+* **Danger** `#9A4324`: destructive buttons such as *Remove*, with white text (6.6:1). The same colour is the calm error text.
+
+### Dark mode
+Agreed 31-12-2026. Follows the device's setting; Settings → Appearance can choose System, Light or Dark (remembered per device).
+The aim is **warm paper at night**, not a "dark cyber theme": warm near-blacks, never cold grey, blue-black or neon.
+Photos are shown unchanged. Every text pair below passes WCAG AA (4.5:1) with room to spare.
+
+| Token | Light | Dark | Dark contrast |
+| :--- | :--- | :--- | :--- |
+| Canvas | `#F9F8F6` | `#171412` | |
+| Surface | `#FFFFFF` | `#211D1A` | |
+| Surface muted | `#F5F5F4` | `#2B2622` | |
+| Line (hairline) | `#E7E5E4` | `#3D3631` | |
+| Line strong | `#D6D3D1` | `#574E47` | |
+| Text primary (ink) | `#1C1917` | `#F3EFEA` | 14.6:1 on surface |
+| Text muted | `#57534E` | `#C4BBB2` | 8.8:1 |
+| Text subtle | `#78716C` | `#A0968C` | 5.8:1 |
+| On ink | `#FFFFFF` | `#171412` | 16:1 |
+| Accent (graphics, focus, `+`) | `#C25E3A` | `#DC7A53` | 5.5:1 on surface |
+| Buttons with white text | `#A84E2E` | `#A84E2E` (unchanged) | 5.5:1 |
+| Sage | `#4A6B5D` | `#8FB5A2` | |
+| Maintenance tag | `#355044` on `#ECF3EF` | `#A8CDB8` on `#1F2D26` | 8.3:1 |
+| Project tag | `#1E5673` on `#EFF6FA` | `#A9CBE0` on `#1C2A33` | 8.6:1 |
+| Alteration tint / error text | `#9A4324` on `#FBF1EC` | `#F0A888` on `#34211A` | 7.7:1 |
+| Note tag | `#57534E` on `#F5F5F4` | `#C4BBB2` on `#2B2622` | 7.9:1 |
+
+Rules: selected chips and tiles invert (light chip, dark text) through the *on ink* token, never white on light;
+Terracotta stays under 10% of a screen in both modes.
+
 ---
 
 ## 3. Typography Hierarchy

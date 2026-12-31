@@ -12,7 +12,7 @@ export function EntryCard({ entry }: { entry: Entry }) {
   return (
     <Link
       to={`/entries/${entry.id}`}
-      className="flex gap-4 rounded-xl border border-line bg-surface p-4 hover:border-stone-300 md:p-5"
+      className="flex gap-4 rounded-xl border border-line bg-surface p-4 hover:border-line-strong md:p-5"
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-4">
