@@ -56,6 +56,26 @@ From the validation review on 30-12-2026. Already in place: access rules, server
   - **Check before relying on it:** the signup hook still creates the house and default spaces for Google sign-ups; an existing email/password account with the same address is linked, not duplicated; popups work in the installed iPhone app (else use the redirect flow).
   - **Privacy:** Google shares name, email and avatar; add a short privacy notice if anyone besides you uses Mantel.
 
+## Paid plans (ideas, 01-01-2027)
+
+Principle: never take away what the app does today. Charge for what costs money to run, or what a clear group values most.
+
+| Rank | Feature | Paid part | Effort |
+|---|---|---|---|
+| 1 | **Reminders** | "Due soon" in the app free; email and phone notifications paid. Suggest next dates from routine records and guarantee dates | Medium (needs an email provider; iPhone push only once installed) |
+| 2 | **AI autofill** (photo of a receipt or label) | Paid, limited scans a month; the call is made by the server | Medium (privacy notice, since receipts hold personal data) |
+| 3 | **Several properties** | Paid; pairs with certificate reminders as a **landlord plan** | Low to medium |
+| 4 | **Several logins** | Partner sharing free (it's how people hear about the app); more people or roles (tenant read-only, letting agent) paid | Medium to high (invites need email) |
+
+Other ideas:
+- A "Selling your home" pack (handover PDF and buyer link) as a **one-off purchase**.
+- Storage beyond the free 2 GB.
+- An insurance claim pack.
+- Search inside PDFs.
+- Automatic copies to the user's own cloud storage.
+
+Payments (for example Stripe, plus a plan on each account that the server checks) only once there's something to sell. Before charging, take terms and VAT on digital services to an accountant or legal adviser.
+
 ## Deferred from the MVP
 
 - **Password reset and email verification.** Both need an SMTP provider.

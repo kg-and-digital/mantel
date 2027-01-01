@@ -56,6 +56,7 @@ let aEntryId: string
 let aAttachment: { id: string; file: string }
 
 const ALLOWANCE = 300_000
+const ADMIN_PASSWORD = randomUUID()
 
 beforeAll(async () => {
   dataDir = mkdtempSync(join(tmpdir(), 'mantel-pb-'))
@@ -64,7 +65,7 @@ beforeAll(async () => {
     'superuser',
     'upsert',
     'participant_admin@example.test',
-    randomUUID(),
+    ADMIN_PASSWORD,
     `--dir=${dataDir}`,
     `--migrationsDir=${join(PB_DIR, 'pb_migrations')}`,
   ])
@@ -566,11 +567,93 @@ describe('server-side checks (direct API calls)', () => {
 })
 
 // Last: it uses up this machine's sign-in allowance for a minute.
+describe('household members', () => {
+  let admin: PocketBase
+  let c: Awaited<ReturnType<typeof signUp>>
+  let cId: string
+
+  beforeAll(async () => {
+    admin = new PocketBase(URL)
+    admin.autoCancellation(false)
+    await admin.collection('_superusers').authWithPassword('participant_admin@example.test', ADMIN_PASSWORD)
+    c = await signUp('participant_004@example.test')
+    cId = c.client.authStore.record!.id
+    await admin.collection('houses').update(a.house.id, { 'members+': cId })
+  })
+
+  afterAll(async () => {
+    await admin.collection('houses').update(a.house.id, { 'members-': cId })
+  })
+
+  it("lets a member see and change everything in the house", async () => {
+    const cc = c.client
+    expect((await cc.collection('houses').getFullList()).map((h) => h.id).sort()).toEqual([a.house.id, c.house.id].sort())
+    expect(await cc.collection('spaces').getOne(aSpaceId)).toMatchObject({ house: a.house.id })
+    expect((await cc.collection('entries').getOne(aEntryId)).title).toBe('Boiler service')
+    await expect(cc.collection('attachments').getOne(aAttachment.id)).resolves.toBeTruthy()
+    const token = await cc.files.getToken()
+    expect((await fetch(`${URL}/api/files/attachments/${aAttachment.id}/${aAttachment.file}?token=${token}`)).ok).toBe(true)
+
+    const contact = await cc.collection('contacts').create({ house: a.house.id, business_name: 'Shared Plumbing' })
+    const entry = await cc.collection('entries').create({
+      house: a.house.id,
+      space: aSpaceId,
+      contact: contact.id,
+      title: 'Tap washer',
+      entry_date: '2026-06-01',
+      category: 'maintenance',
+    })
+    expect((await cc.collection('entries').update(entry.id, { title: 'Tap washer replaced' })).title).toBe('Tap washer replaced')
+    const item = await cc.collection('items').create({ house: a.house.id, kind: 'finish', name: 'Hall paint' })
+    // The owner sees what the member added
+    expect((await a.client.collection('entries').getOne(entry.id)).title).toBe('Tap washer replaced')
+    await cc.collection('items').delete(item.id)
+    await cc.collection('entries').delete(entry.id)
+    await cc.collection('contacts').delete(contact.id)
+  })
+
+  it("shows a member the house's totals, without doubling the owner's", async () => {
+    const counts = await c.client.collection('space_counts').getFullList({ filter: `house = "${a.house.id}"` })
+    expect(counts.find((r) => r.space === aSpaceId)).toMatchObject({ records: 1, user: cId })
+    const owners = await a.client.collection('space_counts').getFullList({ filter: `space = "${aSpaceId}"` })
+    expect(owners).toEqual([expect.objectContaining({ records: 1, user: a.client.authStore.record!.id })])
+    expect(await c.client.collection('spend_totals').getFullList({ filter: `house = "${a.house.id}"` })).toEqual([
+      expect.objectContaining({ pence: 9500 }),
+    ])
+  })
+
+  it('lets only the owner edit the house, and nobody change its members through the API', async () => {
+    const refused = c.client.collection('houses').update(a.house.id, { name: 'Taken' })
+    await expect(refused).rejects.toThrow()
+    const owner = a.client.collection('houses')
+    const bId = b.client.authStore.record!.id
+    await expect(owner.update(a.house.id, { members: [cId, bId] })).rejects.toThrow()
+    await expect(owner.update(a.house.id, { 'members+': bId })).rejects.toThrow()
+    await expect(owner.update(a.house.id, { 'members-': cId })).rejects.toThrow()
+    await expect(c.client.collection('houses').update(c.house.id, { 'members+': bId })).rejects.toThrow()
+    expect((await owner.getOne(a.house.id)).members).toEqual([cId])
+    expect((await owner.update(a.house.id, { name: 'Still mine' })).name).toBe('Still mine') // other edits still work
+  })
+
+  it('keeps everyone else out, and cuts a member off as soon as they are removed', async () => {
+    expect(await b.client.collection('entries').getFullList({ filter: `house = "${a.house.id}"` })).toHaveLength(0)
+    await expect(b.client.collection('houses').getOne(a.house.id)).rejects.toMatchObject({ status: 404 })
+
+    await admin.collection('houses').update(a.house.id, { 'members-': cId })
+    await expect(c.client.collection('entries').getOne(aEntryId)).rejects.toMatchObject({ status: 404 })
+    expect(await c.client.collection('space_counts').getFullList({ filter: `house = "${a.house.id}"` })).toHaveLength(0)
+    expect((await c.client.collection('houses').getFullList()).map((h) => h.id)).toEqual([c.house.id])
+    await admin.collection('houses').update(a.house.id, { 'members+': cId }) // for afterAll
+  })
+})
+
 describe('rate limits (on outside --dev)', () => {
   it('slows down password guessing', async () => {
     const guesser = new PocketBase(URL)
     const statuses: number[] = []
-    for (let i = 0; i < 12; i++) {
+    // 21 tries: the limit counts in fixed one-minute windows, so even if a window resets part-way,
+    // at most 10 + 10 get through before a refusal.
+    for (let i = 0; i < 21; i++) {
       const res = await guesser
         .collection('users')
         .authWithPassword('participant_001@example.test', `wrong-${i}`)
@@ -579,10 +662,8 @@ describe('rate limits (on outside --dev)', () => {
       statuses.push(res)
     }
     // At most 10 sign-in attempts a minute (earlier sign-ins in this run count too), then refused.
-    const firstRefused = statuses.indexOf(429)
-    expect(firstRefused).toBeGreaterThan(0)
-    expect(firstRefused).toBeLessThanOrEqual(10)
-    expect(statuses.slice(0, firstRefused).every((s) => s === 400)).toBe(true)
-    expect(statuses.slice(firstRefused).every((s) => s === 429)).toBe(true)
+    expect(statuses).toContain(429)
+    expect(statuses.every((s) => s === 400 || s === 429)).toBe(true) // wrong passwords, then "too many"
+    expect(statuses.filter((s) => s === 400).length).toBeLessThanOrEqual(20)
   })
 })
