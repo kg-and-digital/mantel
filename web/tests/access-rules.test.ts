@@ -213,10 +213,33 @@ describe('isolation between users', () => {
     expect((await fetch(`${path}?token=${aToken}`)).ok).toBe(true)
   })
 
-  it('shows nothing to anonymous visitors', async () => {
+  it('refuses signed-out visitors before they reach any records (401)', async () => {
     const anon = new PocketBase(URL)
-    expect(await anon.collection('houses').getFullList()).toHaveLength(0)
-    expect(await anon.collection('entries').getFullList()).toHaveLength(0)
+    const collections = ['users', 'houses', 'spaces', 'entries', 'items', 'attachments', 'contacts', 'space_counts', 'spend_totals']
+    for (const name of collections) {
+      await expect(anon.collection(name).getList(1, 1)).rejects.toMatchObject({ status: 401 })
+    }
+    await expect(anon.collection('entries').getOne(aEntryId)).rejects.toMatchObject({ status: 401 })
+    await expect(anon.collection('entries').create({ house: a.house.id, title: 'x' })).rejects.toMatchObject({ status: 401 })
+    await expect(anon.collection('entries').update(aEntryId, { title: 'x' })).rejects.toMatchObject({ status: 401 })
+    await expect(anon.collection('entries').delete(aEntryId)).rejects.toMatchObject({ status: 401 })
+    const batch = await fetch(`${URL}/api/batch`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"requests":[]}' })
+    expect(batch.status).toBe(401)
+    // A made-up or out-of-date token counts as signed out
+    const forged = await fetch(`${URL}/api/collections/entries/records`, { headers: { Authorization: 'not-a-real-token' } })
+    expect(forged.status).toBe(401)
+    expect(await forged.json()).toMatchObject({ message: 'Log in to continue.' })
+  })
+
+  it('still lets signed-out visitors reach the ways in', async () => {
+    const anon = new PocketBase(URL)
+    await expect(anon.collection('users').listAuthMethods()).resolves.toBeTruthy()
+    await expect(anon.collection('users').authWithPassword('participant_001@example.test', 'wrong')).rejects.toMatchObject({ status: 400 })
+    await expect(anon.collection('_superusers').authWithPassword('participant_admin@example.test', 'wrong')).rejects.toMatchObject({ status: 400 })
+    await expect(anon.collection('users').requestPasswordReset('participant_001@example.test')).resolves.toBe(true)
+    // Sign-up reaches its own checks (here: the passwords don't match)
+    await expect(anon.collection('users').create({ email: 'participant_099@example.test', password: 'a-password-123', passwordConfirm: 'other' })).rejects.toMatchObject({ status: 400 })
+    expect((await fetch(`${URL}/api/health`)).ok).toBe(true)
   })
 })
 
@@ -461,7 +484,7 @@ describe('totals and counts (views)', () => {
     for (const name of ['space_counts', 'spend_totals']) {
         expect((await b.client.collection(name).getFullList()).every((r) => r.house === b.house.id)).toBe(true)
       expect(await b.client.collection(name).getFullList({ filter: `house = "${a.house.id}"` })).toHaveLength(0)
-      expect(await new PocketBase(URL).collection(name).getFullList()).toHaveLength(0)
+      await expect(new PocketBase(URL).collection(name).getFullList()).rejects.toMatchObject({ status: 401 })
       expect((await a.client.collection(name).getFullList()).length).toBeGreaterThan(0)
     }
   })
