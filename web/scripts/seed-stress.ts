@@ -95,6 +95,11 @@ async function main() {
   const rooms = spaces.filter((s) => s.type === 'room')
   const spaceIds = ['', ...spaces.map((s) => s.id)]
 
+  const contactIds: string[] = [] // '' = no contact, as often as in CONTRACTORS
+  for (const name of CONTRACTORS) {
+    contactIds.push(name ? (await pb.collection('contacts').create({ house: house.id, business_name: name })).id : '')
+  }
+
   const today = new Date()
   const entryIds: string[] = []
   console.log(`Creating ${SIZE.entries} records over ${YEARS} years...`)
@@ -111,7 +116,7 @@ async function main() {
         category: pick(CATEGORIES),
         notes: pick(NOTES),
         cost: costed ? int(500, 250_000) / 100 : 0,
-        contractor_name: pick(CONTRACTORS),
+        contact: pick(contactIds),
       })
       entryIds.push(record.id)
     },

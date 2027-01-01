@@ -7,8 +7,14 @@ describe('entryFilter', () => {
     expect(entryFilter({ q: '   ' })).toBe('')
   })
 
-  it('searches title, notes and contractor', () => {
-    expect(entryFilter({ q: 'boiler' })).toBe('(title ~ "boiler" || notes ~ "boiler" || contractor_name ~ "boiler")')
+  it('searches title, notes and the contact', () => {
+    expect(entryFilter({ q: 'boiler' })).toBe(
+      '(title ~ "boiler" || notes ~ "boiler" || contact.business_name ~ "boiler" || contact.contact_name ~ "boiler")',
+    )
+  })
+
+  it("filters to one contact's records", () => {
+    expect(entryFilter({ contact: 'c1' })).toBe('contact = "c1"')
   })
 
   it('combines filters with AND', () => {

@@ -4,7 +4,7 @@ import { TILES, tileById, tileForEntry, tileValues, type FormValues } from './ti
 const everything: FormValues = {
   routine: true,
   doneBy: 'someone',
-  contractor: '  Warmhome Heating Ltd ',
+  contact: 'c1',
   cost: 95,
   guaranteeUntil: '2031-01-01',
 }
@@ -38,7 +38,7 @@ describe('tileValues', () => {
       category: 'maintenance',
       routine: true,
       done_by: 'someone',
-      contractor_name: 'Warmhome Heating Ltd',
+      contact: 'c1',
       cost: 95,
       details: { guarantee_until: '2031-01-01' },
     })
@@ -49,7 +49,7 @@ describe('tileValues', () => {
       category: 'project',
       routine: false,
       done_by: 'someone',
-      contractor_name: 'Warmhome Heating Ltd',
+      contact: 'c1',
       cost: 95,
       details: { guarantee_until: '2031-01-01' },
     })
@@ -60,13 +60,13 @@ describe('tileValues', () => {
       category: 'note',
       routine: false,
       done_by: '',
-      contractor_name: '',
+      contact: '',
       cost: null,
       details: null,
     })
   })
 
-  it('drops the contractor when I did the job myself', () => {
-    expect(tileValues('maintenance', { ...everything, doneBy: 'me' }).contractor_name).toBe('')
+  it('drops the contact when I did the job myself', () => {
+    expect(tileValues('maintenance', { ...everything, doneBy: 'me' }).contact).toBe('')
   })
 })

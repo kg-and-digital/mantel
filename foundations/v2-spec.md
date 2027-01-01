@@ -17,6 +17,11 @@ Building on the MVP foundation, **v2** transforms Mantel from a passive historic
 * **What it does:** Replaces the MVP's plain-text `contractor_name` field with a structured, reusable directory of tradespeople and suppliers (e.g., Electrician, Plumber, Roofer, Paint Supplier).
 * **Stored Details:** Name, Company, Trade/Category, Phone, Email, Website, Notes, and a simple "Would use again?" toggle/rating.
 * **Cross-Linking:** Viewing a contractor's profile shows every past Log Entry and total amount spent with them.
+* **Built 01-01-2027 as "Contacts"** (`contacts` collection, `pocketbase/pb_migrations/1798580000_contacts.js`):
+  business name (required), contact name, address, phone, email, website. Trade, notes and "would use again" are not
+  built yet. Records link to one contact (`entries.contact`) through a search with "Add … as a new contact"; existing
+  `contractor_name` text became contacts and the text field was removed. Desktop: a Contacts item in the side menu;
+  phones: an icon beside Settings in the top bar (the bottom bar stays Timeline | + | Spaces). Removing a contact keeps its records.
 
 ### C. Room Specs & Measurements *(Integrated from Yardstick)*
 * **What it does:** Brings lightweight, permanent room reference details and exact item/alcove measurements directly inside each Space—giving homeowners everyday reasons to open Mantel between major repairs (ordering blinds, checking if a fridge fits an alcove, buying a rug, or grabbing a paint code).

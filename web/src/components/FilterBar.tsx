@@ -51,7 +51,7 @@ export function FilterBar({ filters, onChange }: { filters: EntryFilters; onChan
           type="search"
           value={text}
           onChange={(e) => onSearch(e.target.value)}
-          placeholder="Search titles, notes and contractors"
+          placeholder="Search titles, notes and contacts"
           aria-label="Search your logbook"
           className="h-11 w-full rounded-lg border border-line bg-surface pl-10 pr-10 text-[0.9375rem] focus:border-accent focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />

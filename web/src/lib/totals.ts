@@ -51,8 +51,8 @@ export function useSpend(filters: EntryFilters = {}) {
     queryKey: ['totals', 'spend', filters],
     queryFn: async () => {
       const year = new Date().getFullYear()
-      // Free-text search can't be pre-grouped: add up the matching records, as the search already narrows them.
-      if (filters.q?.trim()) {
+      // Free-text search and contacts aren't pre-grouped: add up the matching records, as these already narrow them.
+      if (filters.q?.trim() || filters.contact) {
         const rows = await pb.collection('entries').getFullList<Pick<Entry, 'cost' | 'entry_date'>>({
           fields: 'cost,entry_date',
           filter: `(${entryFilter(filters)}) && cost > 0`,

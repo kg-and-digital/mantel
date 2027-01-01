@@ -365,6 +365,73 @@ describe('things (items)', () => {
   })
 })
 
+describe('contacts', () => {
+  let aContactId: string
+
+  beforeAll(async () => {
+    const contact = await a.client.collection('contacts').create({
+      house: a.house.id,
+      business_name: 'Example Heating Ltd',
+      contact_name: 'Sam Example',
+      address: '1 Example Street\nExampletown',
+      phone: '+44 (0)1632 960000',
+      email: 'office@example.test',
+      website: 'https://example.test',
+    })
+    aContactId = contact.id
+  })
+
+  it('needs only a business name, and checks the rest', async () => {
+    const c = a.client.collection('contacts')
+    const bare = await c.create({ house: a.house.id, business_name: 'Just a name' })
+    await c.delete(bare.id)
+    for (const bad of [
+      { business_name: '' },
+      { business_name: 'x', email: 'not-an-email' },
+      { business_name: 'x', website: 'not a website' },
+      { business_name: 'x', phone: 'call me maybe' },
+      { business_name: 'x'.repeat(201) },
+    ]) {
+      await expect(c.create({ house: a.house.id, ...bad })).rejects.toMatchObject({ status: 400 })
+    }
+  })
+
+  it("keeps A's contacts from B", async () => {
+    const bc = b.client.collection('contacts')
+    expect(await bc.getFullList()).toHaveLength(0)
+    await expect(bc.getOne(aContactId)).rejects.toMatchObject({ status: 404 })
+    await expect(bc.update(aContactId, { business_name: 'Taken' })).rejects.toThrow()
+    await expect(bc.delete(aContactId)).rejects.toThrow()
+    await expect(bc.create({ house: a.house.id, business_name: 'x' })).rejects.toThrow()
+    await expect(a.client.collection('contacts').update(aContactId, { house: b.house.id })).rejects.toThrow()
+  })
+
+  it("blocks B from linking a record to A's contact, on create or update", async () => {
+    const entries = b.client.collection('entries')
+    const base = { house: b.house.id, title: 'x', entry_date: '2026-01-01', category: 'note' }
+    await expect(entries.create({ ...base, contact: aContactId })).rejects.toMatchObject({ status: 400 })
+    const mine = await entries.create(base)
+    await expect(entries.update(mine.id, { contact: aContactId })).rejects.toMatchObject({ status: 400 })
+    expect((await entries.getOne(mine.id)).contact).toBe('')
+    await entries.delete(mine.id)
+  })
+
+  it('unlinks records, and keeps them, when a contact is removed', async () => {
+    const temp = await a.client.collection('contacts').create({ house: a.house.id, business_name: 'Short-lived Ltd' })
+    const linked = await a.client.collection('entries').create({
+      house: a.house.id,
+      contact: temp.id,
+      title: 'Gutter clear',
+      entry_date: '2026-03-01',
+      category: 'maintenance',
+    })
+    await a.client.collection('contacts').delete(temp.id)
+    const kept = await a.client.collection('entries').getOne(linked.id)
+    expect(kept.contact).toBe('')
+    await a.client.collection('entries').delete(linked.id)
+  })
+})
+
 describe('totals and counts (views)', () => {
   it('counts records per space and spend per year for the owner', async () => {
     const counts = await a.client.collection('space_counts').getFullList()

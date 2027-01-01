@@ -30,7 +30,7 @@ export function useEntry(id: string | undefined) {
   return useQuery({
     queryKey: ['entries', 'one', id],
     enabled: !!id,
-    queryFn: () => pb.collection('entries').getOne<Entry>(id!, { expand: 'space' }),
+    queryFn: () => pb.collection('entries').getOne<Entry>(id!, { expand: 'space,contact' }),
   })
 }
 
@@ -42,7 +42,7 @@ export interface EntryInput {
   category: Category
   notes: string
   cost: number | null
-  contractor_name: string
+  contact: string // '' for none
   routine: boolean
   done_by: '' | DoneBy
   details: EntryDetails | null

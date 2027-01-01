@@ -1,5 +1,5 @@
 import { expect, test } from './test.ts'
-import { demo, logIn, logInAsNewUser, spaceChip, startLog } from './helpers.ts'
+import { addNewContact, demo, logIn, logInAsNewUser, spaceChip, startLog } from './helpers.ts'
 
 test('the picker offers four helper tiles', async ({ page }) => {
   await logInAsNewUser(page)
@@ -93,7 +93,7 @@ test('editing a record can change its category; hidden fields are dropped', asyn
   await startLog(page, 'Repair or fix')
   await page.getByLabel('Title').fill('Damp patch by the loft hatch')
   await page.getByLabel('Cost (optional)').fill('120')
-  await page.getByLabel('Contractor or supplier').fill('Dryline Damp Ltd')
+  await addNewContact(page, 'Dryline Damp Ltd')
   await page.getByRole('button', { name: 'Save record' }).click()
   await expect(page.getByText('£120.00')).toBeVisible()
 
@@ -116,7 +116,7 @@ test('project details are saved and shown', async ({ page }) => {
   await startLog(page, 'Project')
   await page.getByLabel('Title').fill('Loft conversion')
   await page.getByRole('radio', { name: 'Someone else' }).click()
-  await page.getByLabel('Contractor or supplier').fill('Skyline Lofts')
+  await addNewContact(page, 'Skyline Lofts')
   await page.getByLabel('Guarantee until').fill('2036-05-31')
   await page.getByRole('button', { name: 'Save record' }).click()
 

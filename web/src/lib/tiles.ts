@@ -73,7 +73,7 @@ export function tileForEntry(e: Pick<Entry, 'category' | 'routine'>): Tile {
 export interface FormValues {
   routine: boolean
   doneBy: '' | DoneBy
-  contractor: string
+  contact: string // a contact's id, or ''
   cost: number | null
   guaranteeUntil: string // YYYY-MM-DD or ''
 }
@@ -84,14 +84,14 @@ export interface FormValues {
  */
 export function tileValues(category: Category, v: FormValues) {
   const has = (f: TileField) => CATEGORY_FIELDS[category].includes(f)
-  const contractorShown = has('contractor') && v.doneBy !== 'me'
+  const contactShown = has('contractor') && v.doneBy !== 'me'
   const details: EntryDetails = {}
   if (has('guarantee') && v.guaranteeUntil) details.guarantee_until = v.guaranteeUntil
   return {
     category,
     routine: has('routine') && v.routine,
     done_by: has('doneBy') ? v.doneBy : '',
-    contractor_name: contractorShown ? v.contractor.trim() : '',
+    contact: contactShown ? v.contact : '',
     cost: has('cost') ? v.cost : null,
     details: Object.keys(details).length > 0 ? details : null,
   }

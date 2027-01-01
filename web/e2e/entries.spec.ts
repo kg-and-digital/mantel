@@ -1,6 +1,6 @@
 import { expect, test } from './test.ts'
 import { formatShortDate, todayISO } from '../src/lib/format.ts'
-import { logInAsNewUser, spaceChip, startLog } from './helpers.ts'
+import { addNewContact, logInAsNewUser, spaceChip, startLog } from './helpers.ts'
 
 test('log, view, edit and delete a record', async ({ page }) => {
   await logInAsNewUser(page)
@@ -15,7 +15,7 @@ test('log, view, edit and delete a record', async ({ page }) => {
   await page.getByRole('radio', { name: 'Someone else' }).click()
   await page.getByLabel('Notes').fill('Old motor burnt out.\n- Two new filters\n- Manual: https://example.com/manual')
   await page.getByLabel('Cost (optional)').fill('£1,250.50')
-  await page.getByLabel('Contractor or supplier').fill('Brightwire Electrical')
+  await addNewContact(page, 'Brightwire Electrical')
   await page.getByRole('button', { name: 'Save record' }).click()
 
   await expect(page.getByRole('status')).toContainText(`Filed to Kitchen · ${formatShortDate(todayISO())}`)

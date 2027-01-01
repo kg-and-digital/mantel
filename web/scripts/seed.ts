@@ -4,7 +4,7 @@
 // Only the demo accounts in e2e/fixtures.ts are touched.
 
 import PocketBase from 'pocketbase'
-import { DEMO_USERS, fixtureDate, type FixtureUser } from '../e2e/fixtures.ts'
+import { CONTACT_DETAILS, DEMO_USERS, fixtureDate, type FixtureUser } from '../e2e/fixtures.ts'
 import { makeFile } from '../e2e/generate-files.ts'
 
 const PB_URL = process.env.PB_URL ?? 'http://127.0.0.1:8090'
@@ -47,6 +47,12 @@ async function seedUser(user: FixtureUser) {
   }
   const spaces = new Map((await pb.collection('spaces').getFullList()).map((s) => [s.name as string, s.id]))
 
+  const contacts = new Map<string, string>()
+  for (const name of new Set(user.entries.map((e) => e.contractor).filter((n) => n !== undefined))) {
+    const contact = await pb.collection('contacts').create({ house: house.id, business_name: name, ...CONTACT_DETAILS[name] })
+    contacts.set(name, contact.id)
+  }
+
   let files = 0
   for (const e of user.entries) {
     const spaceId = e.space ? spaces.get(e.space) : ''
@@ -59,7 +65,7 @@ async function seedUser(user: FixtureUser) {
       category: e.category,
       notes: e.notes ?? '',
       cost: e.cost ?? 0,
-      contractor_name: e.contractor ?? '',
+      contact: e.contractor ? contacts.get(e.contractor) : '',
       routine: e.routine ?? false,
       done_by: e.doneBy ?? '',
       details: e.details ?? null,

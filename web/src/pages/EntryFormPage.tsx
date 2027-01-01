@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { Choice } from '../components/Choice'
+import { ContactPicker } from '../components/ContactPicker'
 import { SpacePicker } from '../components/SpacePicker'
 import { TilePicker } from '../components/TilePicker'
 import { UploadZone } from '../components/UploadZone'
@@ -90,7 +91,7 @@ function EntryForm({ entry, tile: chosenTile }: { entry?: Entry; tile?: Tile }) 
   const [space, setSpace] = useState(entry?.space ?? searchParams.get('space') ?? '')
   const [notes, setNotes] = useState(entry?.notes ?? '')
   const [cost, setCost] = useState(entry && entry.cost > 0 ? entry.cost.toFixed(2) : '')
-  const [contractor, setContractor] = useState(entry?.contractor_name ?? '')
+  const [contact, setContact] = useState(entry?.contact ?? '')
   const [routine, setRoutine] = useState(entry?.routine ?? chosenTile!.routine) // maintenance only; tiles preset it
   const [doneBy, setDoneBy] = useState<'' | DoneBy>(entry?.done_by ?? '')
   const [guaranteeUntil, setGuaranteeUntil] = useState(entry?.details?.guarantee_until ?? '')
@@ -132,7 +133,7 @@ function EntryForm({ entry, tile: chosenTile }: { entry?: Entry; tile?: Tile }) 
         ...tileValues(category, {
           routine,
           doneBy,
-          contractor,
+          contact,
           cost: parsedCost,
           guaranteeUntil,
         }),
@@ -279,45 +280,29 @@ function EntryForm({ entry, tile: chosenTile }: { entry?: Entry; tile?: Tile }) 
             />
           )}
 
-          {(has('cost') || (has('contractor') && doneBy !== 'me')) && (
-            <div className="grid gap-6 sm:grid-cols-2">
-              {has('cost') && (
-                <div>
-                  <label htmlFor="cost" className={labelClass}>
-                    Cost (optional)
-                  </label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 mt-[3px] -translate-y-1/2 font-mono text-sm text-ink-subtle">
-                      £
-                    </span>
-                    <input
-                      id="cost"
-                      inputMode="decimal"
-                      value={cost}
-                      onChange={(e) => setCost(e.target.value)}
-                      placeholder="0.00"
-                      aria-invalid={!!errors.cost}
-                      aria-describedby={errors.cost ? 'cost-error' : undefined}
-                      className={`${inputClass} pl-7 font-mono text-sm tabular-nums`}
-                    />
-                  </div>
-                  <FieldError id="cost-error" message={errors.cost} />
-                </div>
-              )}
-              {has('contractor') && doneBy !== 'me' && (
-                <div>
-                  <label htmlFor="contractor" className={labelClass}>
-                    Contractor or supplier
-                  </label>
-                  <input
-                    id="contractor"
-                    value={contractor}
-                    onChange={(e) => setContractor(e.target.value)}
-                    maxLength={200}
-                    className={inputClass}
-                  />
-                </div>
-              )}
+          {has('contractor') && doneBy !== 'me' && <ContactPicker value={contact} onChange={setContact} />}
+
+          {has('cost') && (
+            <div className="sm:max-w-60">
+              <label htmlFor="cost" className={labelClass}>
+                Cost (optional)
+              </label>
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 mt-[3px] -translate-y-1/2 font-mono text-sm text-ink-subtle">
+                  £
+                </span>
+                <input
+                  id="cost"
+                  inputMode="decimal"
+                  value={cost}
+                  onChange={(e) => setCost(e.target.value)}
+                  placeholder="0.00"
+                  aria-invalid={!!errors.cost}
+                  aria-describedby={errors.cost ? 'cost-error' : undefined}
+                  className={`${inputClass} pl-7 font-mono text-sm tabular-nums`}
+                />
+              </div>
+              <FieldError id="cost-error" message={errors.cost} />
             </div>
           )}
 

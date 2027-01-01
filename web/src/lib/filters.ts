@@ -8,15 +8,16 @@ export interface EntryFilters {
   q?: string
   category?: Category
   space?: string
+  contact?: string
 }
 
 /** PocketBase filter for the timeline. Values are bound, never concatenated. */
-export function entryFilter({ q, category, space }: EntryFilters) {
+export function entryFilter({ q, category, space, contact }: EntryFilters) {
   const parts: string[] = []
   const params: Record<string, string> = {}
   const term = q?.trim()
   if (term) {
-    parts.push('(title ~ {:q} || notes ~ {:q} || contractor_name ~ {:q})')
+    parts.push('(title ~ {:q} || notes ~ {:q} || contact.business_name ~ {:q} || contact.contact_name ~ {:q})')
     params.q = term
   }
   if (category) {
@@ -28,6 +29,10 @@ export function entryFilter({ q, category, space }: EntryFilters) {
   } else if (space) {
     parts.push('space = {:space}')
     params.space = space
+  }
+  if (contact) {
+    parts.push('contact = {:contact}')
+    params.contact = contact
   }
   return parts.length ? pb.filter(parts.join(' && '), params) : ''
 }

@@ -67,7 +67,15 @@ export function EntryDetailPage() {
               {facts.map((f) => (
                 <div key={f.label}>
                   <dt className="font-mono text-xs uppercase tracking-wider text-ink-subtle">{f.label}</dt>
-                  <dd className={`mt-1 ${f.mono ? 'font-mono tabular-nums' : ''}`}>{f.value}</dd>
+                  <dd className={`mt-1 ${f.mono ? 'font-mono tabular-nums' : ''}`}>
+                    {f.to ? (
+                      <Link to={f.to} className="underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+                        {f.value}
+                      </Link>
+                    ) : (
+                      f.value
+                    )}
+                  </dd>
                 </div>
               ))}
             </dl>

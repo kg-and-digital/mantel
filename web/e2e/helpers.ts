@@ -41,6 +41,15 @@ export async function logInAsNewUser(page: Page, { setUp = true } = {}) {
   return { email, password }
 }
 
+/** In the record form: type a name into the contact search and add it as a new contact. */
+export async function addNewContact(page: Page, name: string) {
+  await page.getByRole('combobox', { name: 'Contractor or supplier' }).fill(name)
+  await page.getByRole('option', { name: `Add “${name}” as a new contact` }).click()
+  await expect(page.getByLabel('Business name')).toHaveValue(name)
+  await page.getByRole('button', { name: 'Save contact' }).click()
+  await expect(page.getByRole('combobox', { name: 'Contractor or supplier' })).toHaveValue(name)
+}
+
 /** Entry cards on the timeline. */
 export function cards(page: Page) {
   return page.locator('main ol > li')

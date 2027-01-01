@@ -4,6 +4,8 @@ import { RequireAuth } from './components/RequireAuth'
 import { SetupGate } from './components/SetupGate'
 import { ToastProvider } from './components/Toast'
 import { AuthPage } from './pages/AuthPage'
+import { ContactDetailPage } from './pages/ContactDetailPage'
+import { ContactsPage } from './pages/ContactsPage'
 import { EntryDetailPage } from './pages/EntryDetailPage'
 import { EntryFormPage } from './pages/EntryFormPage'
 import { ItemFormPage } from './pages/ItemFormPage'
@@ -37,6 +39,8 @@ const router = createBrowserRouter([
       { path: '/entries/new', element: <EntryFormPage /> },
       { path: '/entries/:id', element: <EntryDetailPage /> },
       { path: '/entries/:id/edit', element: <EntryFormPage /> },
+      { path: '/contacts', element: <ContactsPage /> },
+      { path: '/contacts/:id', element: <ContactDetailPage /> },
       { path: '/settings', element: <SettingsPage /> },
       { path: '/home', element: <Navigate to="/settings" replace /> },
       { path: '/spaces', element: <SpacesPage /> },

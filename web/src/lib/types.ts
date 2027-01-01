@@ -48,11 +48,22 @@ export interface Entry extends RecordModel {
   category: Category
   notes: string
   cost: number // PocketBase stores "no cost" as 0
-  contractor_name: string
+  contact: string // '' = none
   routine: boolean
   done_by: '' | DoneBy
   details: EntryDetails | null
-  expand?: { space?: Space; attachments_via_entry?: Attachment[] }
+  expand?: { space?: Space; contact?: Contact; attachments_via_entry?: Attachment[] }
+}
+
+/** A contractor or supplier the house uses. Only the business name is required. */
+export interface Contact extends RecordModel {
+  house: string
+  business_name: string
+  contact_name: string
+  address: string
+  phone: string
+  email: string
+  website: string
 }
 
 export type ItemKind = 'appliance' | 'finish' | 'document' | 'measurement'

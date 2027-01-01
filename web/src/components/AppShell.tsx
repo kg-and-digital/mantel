@@ -1,10 +1,11 @@
-import { LayoutGrid, LogOut, Plus, ScrollText, Settings } from 'lucide-react'
+import { BookUser, LayoutGrid, LogOut, Plus, Timeline, Settings } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { useLogOut } from '../lib/auth'
 
 const NAV = [
-  { to: '/', label: 'Timeline', icon: ScrollText, end: true },
+  { to: '/', label: 'Timeline', icon: Timeline, end: true },
   { to: '/spaces', label: 'Spaces', icon: LayoutGrid, end: false },
+  { to: '/contacts', label: 'Contacts', icon: BookUser, end: false },
   { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ]
 
@@ -56,7 +57,16 @@ export function AppShell() {
       <header className="flex items-center justify-between px-5 pt-5 md:hidden">
         <p className="font-display text-xl tracking-tight">Mantel</p>
         <div className="flex items-center gap-1">
-          {/* The bottom bar keeps Timeline | + | Spaces; Settings lives up here on phones. */}
+          {/* The bottom bar keeps Timeline | + | Spaces; Contacts and Settings live up here on phones. */}
+          <NavLink
+            to="/contacts"
+            aria-label="Contacts"
+            className={({ isActive }) =>
+              `rounded-lg p-2 hover:bg-surface-muted ${isActive ? 'text-brass' : 'text-ink-subtle'}`
+            }
+          >
+            <BookUser size={18} strokeWidth={1.5} aria-hidden />
+          </NavLink>
           <NavLink
             to="/settings"
             aria-label="Settings"

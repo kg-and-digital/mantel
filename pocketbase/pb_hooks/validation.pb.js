@@ -3,17 +3,22 @@
 // Checks that hold however a record arrives (the app, a script, or someone calling the API directly).
 // Limits live in limits.js. Each throws a 400 naming the field; nothing is saved.
 
-// Records and things: a linked space must belong to the same house. The update rules only see the
-// stored space, not the one being sent, so this checks the new value on every save.
+// Records and things: a linked space (and a record's contact) must belong to the same house. The
+// update rules only see the stored value, not the one being sent, so this checks the new value on every save.
 onRecordValidate((e) => {
-  const spaceId = e.record.getString("space");
-  if (spaceId) {
-    let space = null;
+  const links = [
+    ["space", "spaces", "Pick a space from this home."],
+    ["contact", "contacts", "Pick a contact from this home."], // records only; things have no contact
+  ];
+  for (const [field, collection, message] of links) {
+    const id = e.record.getString(field);
+    if (!id) continue;
+    let linked = null;
     try {
-      space = e.app.findRecordById("spaces", spaceId);
+      linked = e.app.findRecordById(collection, id);
     } catch (_) {}
-    if (!space || space.getString("house") !== e.record.getString("house")) {
-      throw new ValidationError("space", "Pick a space from this home.");
+    if (!linked || linked.getString("house") !== e.record.getString("house")) {
+      throw new ValidationError(field, message);
     }
   }
   e.next();

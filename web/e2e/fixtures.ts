@@ -20,7 +20,7 @@ export interface FixtureEntry {
   category: Category
   space?: string // space name; omitted = whole house
   cost?: number
-  contractor?: string
+  contractor?: string // a contact's business name; the seed creates one contact per name
   routine?: boolean
   doneBy?: DoneBy
   details?: EntryDetails
@@ -75,6 +75,18 @@ export interface FixtureUser {
   spaces: FixtureSpace[]
   entries: FixtureEntry[]
   items: FixtureItem[]
+}
+
+/** Extra details for some demo contacts (synthetic: .example addresses, Ofcom drama numbers). */
+export const CONTACT_DETAILS: Record<string, { contact_name?: string; phone?: string; email?: string; website?: string; address?: string }> = {
+  'Warmhome Heating Ltd': {
+    contact_name: 'Service desk',
+    phone: '01632 960001',
+    email: 'office@warmhome.example',
+    website: 'https://warmhome.example',
+    address: 'Unit 4, Example Trading Estate\nTestville',
+  },
+  'Brightwire Electrical': { phone: '01632 960002', website: 'https://brightwire.example' },
 }
 
 /** Local-only password for the demo accounts. */

@@ -50,14 +50,14 @@ console.table([
   await time('Search "boiler", first 50', () =>
     entries.getList(1, 50, {
       sort: '-entry_date,-created',
-      filter: pb.filter('(title ~ {:q} || notes ~ {:q} || contractor_name ~ {:q})', { q: 'boiler' }),
+      filter: pb.filter('(title ~ {:q} || notes ~ {:q} || contact.business_name ~ {:q} || contact.contact_name ~ {:q})', { q: 'boiler' }),
       expand: 'space,attachments_via_entry',
     }),
   ),
   await time('Search "boiler", spend (record by record)', () =>
     entries.getFullList({
       fields: 'cost,entry_date',
-      filter: pb.filter('(title ~ {:q} || notes ~ {:q} || contractor_name ~ {:q}) && cost > 0', { q: 'boiler' }),
+      filter: pb.filter('(title ~ {:q} || notes ~ {:q} || contact.business_name ~ {:q} || contact.contact_name ~ {:q}) && cost > 0', { q: 'boiler' }),
     }),
   ),
 ])
